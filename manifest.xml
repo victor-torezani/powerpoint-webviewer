@@ -13,8 +13,8 @@
   <DisplayName DefaultValue="PowerPoint WebViewer"/>
   <Description DefaultValue="Embed and display live websites directly inside PowerPoint slides. Based on Live Website Viewer by Pedro Hernandez (MIT)."/>
 
-  <IconUrl DefaultValue="https://victor-torezani.github.io/powerpoint-webviewer/icon-32.png"/>
-  <HighResolutionIconUrl DefaultValue="https://victor-torezani.github.io/powerpoint-webviewer/icon-64.png"/>
+  <IconUrl DefaultValue="https://powerpoint-webviewer.victortorezani.com.br/icon-32.png"/>
+  <HighResolutionIconUrl DefaultValue="https://powerpoint-webviewer.victortorezani.com.br/icon-64.png"/>
   <SupportUrl DefaultValue="https://github.com/victor-torezani/powerpoint-webviewer/issues"/>
 
   <Hosts>
@@ -22,7 +22,7 @@
   </Hosts>
 
   <DefaultSettings>
-    <SourceLocation DefaultValue="https://victor-torezani.github.io/powerpoint-webviewer/viewer.html"/>
+    <SourceLocation DefaultValue="https://powerpoint-webviewer.victortorezani.com.br/viewer.html"/>
     <RequestedWidth>800</RequestedWidth>
     <RequestedHeight>450</RequestedHeight>
   </DefaultSettings>
