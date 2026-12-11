@@ -398,13 +398,13 @@
   <!-- Branding footer -->
   <div id="branding">
     <div class="brand-left">
-      <div class="brand-logo">P</div>
-      <span class="brand-name">PeopleWorks</span>
+      <div class="brand-logo">W</div>
+      <span class="brand-name">PowerPoint WebViewer</span>
       <span class="brand-separator">|</span>
-      <span class="brand-author">by Pedro Hernandez</span>
+      <span class="brand-author">based on Live Website Viewer by Pedro Hernandez (MIT)</span>
     </div>
     <div class="brand-right">
-      <a href="https://powerpointwebviewer.peopleworksservices.com" target="_blank" rel="noopener">powerpointwebviewer.peopleworksservices.com</a>
+      <a href="https://github.com/victor-torezani/powerpoint-webviewer" target="_blank" rel="noopener">github.com/victor-torezani/powerpoint-webviewer</a>
     </div>
   </div>
 
@@ -416,14 +416,14 @@
 
   <!-- Website frame -->
   <iframe id="webFrame" src="" title="Embedded website"
-          allow="autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write; accelerometer; gyroscope; web-share"
+          allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
           allowfullscreen
-          sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-presentation allow-downloads allow-modals"></iframe>
+          sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-presentation"></iframe>
 
 </div><!-- /appWrapper -->
 
   <script>
-    const APP_VERSION = '1.4.1';
+    const APP_VERSION = '1.5.0';
     const HINT_DELAY_MS = 2500;     // wait before offering "Open in window"
     const HINT_DURATION_MS = 15000; // then hide it again
     const VIEW_CHECK_MS = 1000;     // how often to check for Slide Show
@@ -590,7 +590,7 @@
     function showWelcome() {
       resetOverlay();
       overlay.appendChild(make('div', 'emoji', '🌐'));
-      overlay.appendChild(make('h2', null, 'Live Website Viewer'));
+      overlay.appendChild(make('h2', null, 'PowerPoint WebViewer'));
 
       var intro = make('p');
       intro.innerHTML = 'Enter a website URL above and click <strong>Load</strong> to display it inside this slide.';
@@ -602,8 +602,30 @@
       }
 
       var credit = make('div', 'credit');
-      credit.innerHTML = 'Created by <strong>Pedro Hernandez</strong> &mdash; PeopleWorks Services &middot; v' + APP_VERSION;
+      credit.innerHTML = 'Based on Live Website Viewer by <strong>Pedro Hernandez</strong> (PeopleWorks Services, MIT license) &middot; v' + APP_VERSION;
       overlay.appendChild(credit);
+    }
+
+    // ─── Ask before opening a saved link to another site ──
+    // A presentation file can be edited by anyone, so a saved link that is
+    // not on the add-in's own site is only opened after the user agrees.
+    function askBeforeOpening(pageUrl) {
+      resetOverlay();
+      overlay.appendChild(make('div', 'emoji', '🛡️'));
+      overlay.appendChild(make('h2', null, 'Open this website?'));
+      overlay.appendChild(make('p', null, 'This slide was saved with a link to a site outside the add-in. Open it only if you trust this presentation:'));
+      overlay.appendChild(make('div', 'overlay-link', pageUrl));
+      var row = make('div', 'btn-row');
+      row.appendChild(makeButton('Open', 'overlay-btn', function () {
+        urlInput.value = pageUrl;
+        setCurrentUrl(pageUrl);
+        showCurrentUrl();
+      }));
+      row.appendChild(makeButton('Cancel', 'overlay-btn secondary', function () {
+        urlInput.value = '';
+        showWelcome();
+      }));
+      overlay.appendChild(row);
     }
 
     // ─── "Site not showing?" hint ─────────────────────────
@@ -1022,10 +1044,12 @@
           var savedUrl = Office.context.document.settings.get('webViewerUrl');
           if (savedUrl) {
             var pageUrl = UrlTools.safeUrl(String(savedUrl));
-            if (pageUrl) {
+            if (pageUrl && UrlTools.isTrustedUrl(pageUrl, location.origin)) {
               urlInput.value = pageUrl;
               setCurrentUrl(pageUrl);
               showCurrentUrl();
+            } else if (pageUrl) {
+              askBeforeOpening(pageUrl);
             } else {
               showError(
                 'Saved link not opened',

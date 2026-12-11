@@ -1,7 +1,7 @@
 // Run with: node --test tests/url-tools.test.js
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { safeUrl, isBlockedAsMixedContent, toEmbedUrl, parseYouTubeTime } = require('../url-tools.js');
+const { safeUrl, isBlockedAsMixedContent, toEmbedUrl, parseYouTubeTime, isTrustedUrl } = require('../url-tools.js');
 
 test('safeUrl: adds https:// when no protocol is typed', () => {
   assert.equal(safeUrl('example.com'), 'https://example.com/');
@@ -129,4 +129,15 @@ test('toEmbedUrl: Vimeo public, unlisted, channel and group videos', () => {
 test('toEmbedUrl: other sites are unchanged', () => {
   assert.equal(toEmbedUrl('https://example.com/page'), 'https://example.com/page');
   assert.equal(toEmbedUrl('not a url'), 'not a url');
+});
+
+test('isTrustedUrl: only the add-in origin is trusted', () => {
+  const o = 'https://victor-torezani.github.io';
+  assert.equal(isTrustedUrl('https://victor-torezani.github.io/powerpoint-webviewer/paginas/a.html', o), true);
+  assert.equal(isTrustedUrl('https://victor-torezani.github.io.evil.com/x', o), false);
+  assert.equal(isTrustedUrl('https://evil.com/?https://victor-torezani.github.io', o), false);
+  assert.equal(isTrustedUrl('http://victor-torezani.github.io/x', o), false);
+  assert.equal(isTrustedUrl('https://other.github.io/x', o), false);
+  assert.equal(isTrustedUrl('not a url', o), false);
+  assert.equal(isTrustedUrl('https://victor-torezani.github.io/x', 'null'), false);
 });

@@ -160,7 +160,23 @@
     return url;
   }
 
+  /**
+   * True when `url` is on the same origin as the add-in (`pageOrigin`, e.g.
+   * location.origin). Pages published next to the add-in are trusted; any
+   * other site needs the user's confirmation before it is opened from a saved
+   * link or from the dialog bridge.
+   */
+  function isTrustedUrl(url, pageOrigin) {
+    if (!pageOrigin || pageOrigin === 'null') return false;
+    try {
+      return new URL(url).origin === pageOrigin;
+    } catch (e) {
+      return false;
+    }
+  }
+
   return {
+    isTrustedUrl: isTrustedUrl,
     safeUrl: safeUrl,
     isBlockedAsMixedContent: isBlockedAsMixedContent,
     toEmbedUrl: toEmbedUrl,

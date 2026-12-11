@@ -2,6 +2,19 @@
 
 All notable changes to Live Website Viewer for PowerPoint.
 
+## [1.5.0] - 2026-12-11 — PowerPoint WebViewer (cópia de victor-torezani)
+
+### Segurança
+- O site exibido no slide perdeu permissões desnecessárias: sem downloads, sem janelas que escapam do sandbox e sem alertas (`allow-downloads`, `allow-popups-to-escape-sandbox` e `allow-modals` removidos; `clipboard-write`, `accelerometer`, `gyroscope` e `web-share` removidos do `allow`).
+- Link salvo na apresentação que aponta para fora do site do suplemento (`victor-torezani.github.io`) só abre depois de confirmação. Páginas publicadas junto com o suplemento abrem direto.
+- `dialog.html` não redireciona mais em silêncio para sites externos: mostra o destino e pede um clique (evita uso como redirecionamento para phishing).
+- CI com permissão somente leitura.
+
+### Alterado
+- Suplemento renomeado para **PowerPoint WebViewer**, com Id próprio e hospedagem em `https://victor-torezani.github.io/powerpoint-webviewer/`.
+- Removidos arquivos que não fazem parte do suplemento (`AI_Tasks/` e os dois `.docx`).
+- READMEs originais preservados como `README.upstream.md` e `README.upstream.es.md`.
+
 ## [1.4.1] - 2026-12-08
 
 ### Added
