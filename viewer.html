@@ -74,9 +74,8 @@
   <div id="config">
     <input id="urlInput" type="text" placeholder="https://..." aria-label="Endereço da página" />
     <select id="res" title="Largura com que a página é desenhada" aria-label="Resolução da página">
-      <option value="0">Auto</option>
       <option value="1280">1280 px</option>
-      <option value="1600">1600 px</option>
+      <option value="1600" selected>1600 px</option>
       <option value="1920">1920 px</option>
       <option value="2560">2560 px</option>
     </select>
@@ -88,7 +87,7 @@
   <button id="toggleBtn" title="Mostrar barra" aria-label="Mostrar barra">⚙</button>
 
   <script>
-    const APP_VERSION = '1.5.2';
+    const APP_VERSION = '1.5.3';
     const VIEW_CHECK_MS = 1000;      // checagem do modo apresentação
     const START_FALLBACK_MS = 3000;  // mostra a barra mesmo se o Office não responder
     const LOAD_TIMEOUT_MS = 15000;
@@ -99,7 +98,7 @@
 
     let officeReady = false, currentUrl = '', frameLoading = false, loadTimer = null;
     let controlsVisible = true, lastView = null, controlsBeforeShow = true, viewTimer = null;
-    let virtualWidth = 0;            // 0 = tamanho real do quadro
+    let virtualWidth = 1600;         // largura de desenho da página (padrão 1600 px)
 
     // ─── Resolução virtual ──────────────────────────────
     function applyScale() {
@@ -244,7 +243,7 @@
     toggleBtn.addEventListener('click', () => setControlsVisible(true));
     urlInput.addEventListener('keydown', e => { if (e.key === 'Enter') loadTyped(); });
     res.addEventListener('change', () => {
-      virtualWidth = parseInt(res.value, 10) || 0;
+      virtualWidth = parseInt(res.value, 10) || 1600;
       applyScale();
       saveSetting('webViewerWidth', virtualWidth);
     });

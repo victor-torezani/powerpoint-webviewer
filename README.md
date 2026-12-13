@@ -20,7 +20,7 @@ Depois de atualizar o `manifest.xml`, remova e insira o suplemento de novo (o Po
 2. Cole o endereço (`https://...`), escolha a resolução e clique em **Load**. Endereço e resolução ficam salvos no slide.
 3. Na apresentação, a barra some sozinha. Para reabri-la, passe o mouse no canto superior direito.
 
-**Resolução:** em *Auto*, a página é desenhada no tamanho do quadro no slide (1280 px de largura no slide inteiro). Em 1600, 1920 ou 2560 px, a página é desenhada nessa largura e reduzida para caber no quadro — útil para páginas feitas para telas Full HD.
+**Resolução:** o padrão é 1600 px. A página é desenhada nessa largura e reduzida para caber no quadro quando ele é menor; se o quadro for maior, aparece em tamanho real. Também há 1280, 1920 e 2560 px.
 
 ## Páginas próprias
 

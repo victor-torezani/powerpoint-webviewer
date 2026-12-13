@@ -4,7 +4,7 @@
            xsi:type="ContentApp">
 
   <Id>c40c0bdd-dcaa-43b6-afbc-1ae64ef3b431</Id>
-  <Version>1.5.2.0</Version>
+  <Version>1.5.3.0</Version>
   <ProviderName>Victor Torezani</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
   <DisplayName DefaultValue="PowerPoint WebViewer"/>

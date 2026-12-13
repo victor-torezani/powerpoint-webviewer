@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.5.3] - 2026-12-12
+
+- Resolução padrão de 1600 px; opção *Auto* removida (desenhava a página no tamanho do quadro e desmontava layouts feitos para telas maiores).
+
 ## [1.5.2] - 2026-12-12
 - Correção: `RequestedWidth`/`RequestedHeight` voltam a respeitar o limite do Office (máx. 1000). Com 1280 × 720 o manifest era recusado e o suplemento não aparecia na pasta compartilhada. Agora 1000 × 563 (16:9).
 
