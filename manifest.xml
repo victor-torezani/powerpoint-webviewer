@@ -3,19 +3,15 @@
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:type="ContentApp">
 
-  <!-- Own Id for this copy (different from the original add-in). Keep it unchanged from now on:
-       presentations that use the add-in reference it. -->
   <Id>c40c0bdd-dcaa-43b6-afbc-1ae64ef3b431</Id>
-  <Version>1.5.0.0</Version>
+  <Version>1.5.1.0</Version>
   <ProviderName>Victor Torezani</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
-
   <DisplayName DefaultValue="PowerPoint WebViewer"/>
-  <Description DefaultValue="Embed and display live websites directly inside PowerPoint slides. Based on Live Website Viewer by Pedro Hernandez (MIT)."/>
+  <Description DefaultValue="Embed and display live websites directly inside PowerPoint slides."/>
 
   <IconUrl DefaultValue="https://powerpoint-webviewer.victortorezani.com.br/icon-32.png"/>
   <HighResolutionIconUrl DefaultValue="https://powerpoint-webviewer.victortorezani.com.br/icon-64.png"/>
-  <SupportUrl DefaultValue="https://github.com/victor-torezani/powerpoint-webviewer/issues"/>
 
   <Hosts>
     <Host Name="Presentation"/>
@@ -23,10 +19,11 @@
 
   <DefaultSettings>
     <SourceLocation DefaultValue="https://powerpoint-webviewer.victortorezani.com.br/viewer.html"/>
-    <RequestedWidth>800</RequestedWidth>
-    <RequestedHeight>450</RequestedHeight>
+    <!-- Slide 16:9 inteiro (13,33 x 7,5 pol a 96 dpi) -->
+    <RequestedWidth>1280</RequestedWidth>
+    <RequestedHeight>720</RequestedHeight>
   </DefaultSettings>
 
-  <!-- Restricted is enough: the add-in only stores its own settings (the URL). -->
   <Permissions>Restricted</Permissions>
+
 </OfficeApp>

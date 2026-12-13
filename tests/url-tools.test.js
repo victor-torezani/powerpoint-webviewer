@@ -132,12 +132,12 @@ test('toEmbedUrl: other sites are unchanged', () => {
 });
 
 test('isTrustedUrl: only the add-in origin is trusted', () => {
-  const o = 'https://victor-torezani.github.io';
-  assert.equal(isTrustedUrl('https://victor-torezani.github.io/powerpoint-webviewer/paginas/a.html', o), true);
-  assert.equal(isTrustedUrl('https://victor-torezani.github.io.evil.com/x', o), false);
-  assert.equal(isTrustedUrl('https://evil.com/?https://victor-torezani.github.io', o), false);
-  assert.equal(isTrustedUrl('http://victor-torezani.github.io/x', o), false);
-  assert.equal(isTrustedUrl('https://other.github.io/x', o), false);
+  const o = 'https://powerpoint-webviewer.victortorezani.com.br';
+  assert.equal(isTrustedUrl('https://powerpoint-webviewer.victortorezani.com.br/paginas/a.html', o), true);
+  assert.equal(isTrustedUrl('https://powerpoint-webviewer.victortorezani.com.br.evil.com/x', o), false);
+  assert.equal(isTrustedUrl('https://evil.com/?https://powerpoint-webviewer.victortorezani.com.br', o), false);
+  assert.equal(isTrustedUrl('http://powerpoint-webviewer.victortorezani.com.br/x', o), false);
+  assert.equal(isTrustedUrl('https://victortorezani.com.br/x', o), false);
   assert.equal(isTrustedUrl('not a url', o), false);
-  assert.equal(isTrustedUrl('https://victor-torezani.github.io/x', 'null'), false);
+  assert.equal(isTrustedUrl('https://powerpoint-webviewer.victortorezani.com.br/x', 'null'), false);
 });

@@ -2,33 +2,42 @@
 
 Suplemento para PowerPoint que mostra uma página web ao vivo dentro do slide (Windows, Mac e PowerPoint na web).
 
-Baseado no [Live Website Viewer for PowerPoint](https://github.com/peopleworks/powerpointwebviewer), de **Pedro Hernandez — PeopleWorks Services**, licença MIT (ver `LICENSE`). A documentação original está em `README.upstream.md`.
-
-## O que muda nesta cópia
-
-Ver `CHANGELOG.md` (versão 1.5.0): hospedagem própria, sandbox mais restrito, confirmação antes de abrir links externos salvos na apresentação e redirecionamento do `dialog.html` com confirmação.
-
-## Publicar (GitHub Pages)
-
-1. No repositório: **Settings → Pages → Build and deployment → Source: Deploy from a branch**, branch `main`, pasta `/ (root)`, **Save**.
-2. Após 1–2 minutos, confirme que abre: `https://victor-torezani.github.io/powerpoint-webviewer/viewer.html`.
+Endereço: `https://powerpoint-webviewer.victortorezani.com.br/`
 
 ## Instalar no PowerPoint
 
-O suplemento é instalado a partir do arquivo `manifest.xml` (baixe-o do repositório).
+O suplemento é instalado a partir do arquivo `manifest.xml`.
 
 - **PowerPoint na web:** Inserir → Suplementos → Meus Suplementos → *Carregar Meu Suplemento* → escolha o `manifest.xml`.
-- **PowerPoint para Windows:** coloque o `manifest.xml` numa pasta compartilhada da rede; em Arquivo → Opções → Central de Confiabilidade → Configurações → Catálogos de Suplementos Confiáveis, adicione o caminho da pasta (`\\computador\pasta`), marque *Mostrar no Menu* e reinicie o PowerPoint. Depois: Inserir → Meus Suplementos → *Pasta Compartilhada*.
+- **PowerPoint para Windows:** coloque o `manifest.xml` numa pasta compartilhada da rede; em Arquivo → Opções → Central de Confiabilidade → Configurações → Catálogos de Suplementos Confiáveis, adicione o caminho (`\\computador\pasta`), marque *Mostrar no Menu* e reinicie o PowerPoint. Depois: Inserir → Meus Suplementos → *Pasta Compartilhada*.
 - **PowerPoint para Mac:** copie o `manifest.xml` para `~/Library/Containers/com.microsoft.Powerpoint/Data/Documents/wef` e reinicie o PowerPoint.
 
-Em computadores corporativos, a instalação de suplementos fora da loja pode estar bloqueada pela TI.
+Depois de atualizar o `manifest.xml`, remova e insira o suplemento de novo (o PowerPoint guarda a versão anterior em cache).
 
 ## Usar
 
-Insira o suplemento no slide, cole o endereço (`https://...`) e clique em **Load**. O endereço fica salvo no slide.
+1. Insira o suplemento no slide. Ele entra ocupando o slide 16:9 inteiro (1280 × 720).
+2. Cole o endereço (`https://...`), escolha a resolução e clique em **Load**. Endereço e resolução ficam salvos no slide.
+3. Na apresentação, a barra some sozinha. Para reabri-la, passe o mouse no canto superior direito.
+
+**Resolução:** em *Auto*, a página é desenhada no tamanho do quadro no slide (1280 px de largura no slide inteiro). Em 1600, 1920 ou 2560 px, a página é desenhada nessa largura e reduzida para caber no quadro — útil para páginas feitas para telas Full HD.
+
+## Páginas próprias
+
+Coloque os arquivos `.html` na pasta `paginas/`. Elas abrem direto; links para outros sites pedem confirmação.
+
+## Segurança
+
+- Só aceita endereços `http://` e `https://`.
+- A página exibida não pode baixar arquivos, abrir janelas fora do sandbox nem mostrar alertas.
+- Link salvo na apresentação que aponta para fora deste domínio só abre após confirmação.
 
 ## Testes
 
 ```
 node --test tests/url-tools.test.js
 ```
+
+## Licença
+
+MIT — ver `LICENSE`.

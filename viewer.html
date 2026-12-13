@@ -1,1067 +1,271 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
-  <title>Website Viewer</title>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PowerPoint WebViewer</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      width: 100%; height: 100vh; font-family: 'Segoe UI', Arial, sans-serif; overflow: hidden;
-      background: linear-gradient(135deg, #4a90d9, #2c6cb0);
-      padding: 10px;
-    }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #fff;
+      font-family: 'Segoe UI', Arial, sans-serif; }
 
-    /* Control bar */
+    /* A página é desenhada numa "tela virtual" (largura escolhida) e reduzida
+       para caber no quadro do slide. Em "Auto", usa o tamanho real do quadro. */
+    #webFrame { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;
+      background: #fff; transform-origin: 0 0; }
+
+    /* Barra de configuração (só na edição; some na apresentação) */
     #config {
-      position: absolute;
-      top: 12px;
-      left: 12px;
-      right: 12px;
-      z-index: 100;
-      background: rgba(255, 255, 255, 0.97);
-      border-radius: 12px;
-      padding: 10px 14px;
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      box-shadow: 0 2px 12px rgba(0,0,0,0.12);
-      transition: opacity 0.3s ease, transform 0.3s ease;
+      position: absolute; top: 8px; left: 8px; right: 8px; z-index: 10;
+      display: flex; gap: 6px; align-items: center;
+      background: rgba(255,255,255,.97); border: 1px solid #ddd; border-radius: 8px;
+      padding: 6px; box-shadow: 0 2px 8px rgba(0,0,0,.12);
     }
+    #config.hidden { display: none; }
+    #urlInput { flex: 1; min-width: 0; padding: 6px 10px; font-size: 13px;
+      border: 1px solid #ccc; border-radius: 6px; outline: none; }
+    #urlInput:focus { border-color: #4a90d9; }
+    #res { padding: 5px 6px; font-size: 12px; border: 1px solid #ccc; border-radius: 6px; background: #fff; }
+    .btn { padding: 6px 12px; font-size: 13px; font-weight: 600; border: 0; border-radius: 6px;
+      cursor: pointer; background: #e8e8e8; color: #444; }
+    .btn:hover { background: #ddd; }
+    .btn.primary { background: #4a90d9; color: #fff; }
+    .btn.primary:hover { background: #3a7bc8; }
 
-    #config.hidden {
-      opacity: 0;
-      transform: translateY(-20px);
-      pointer-events: none;
-    }
+    /* Botão para reabrir a barra: invisível até passar o mouse no canto */
+    #toggleBtn { position: absolute; top: 6px; right: 6px; z-index: 11; width: 28px; height: 28px;
+      border: 0; border-radius: 50%; background: rgba(255,255,255,.9); cursor: pointer;
+      font-size: 14px; opacity: 0; display: none; transition: opacity .2s; }
+    #toggleBtn.visible { display: block; }
+    #toggleBtn:hover, #toggleBtn:focus-visible { opacity: 1; }
 
-    #config .icon {
-      font-size: 20px;
-      flex-shrink: 0;
-    }
+    /* Mensagens (erro, confirmação) */
+    #msg { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center; padding: 24px;
+      background: #fff; color: #333; font-size: 14px; line-height: 1.5; }
+    #msg.hidden { display: none; }
+    #msg h2 { font-size: 17px; margin-bottom: 6px; }
+    #msg p { max-width: 460px; color: #666; }
+    #msg .link { margin-top: 8px; font-weight: 600; color: #2c6cb0; word-break: break-all; max-width: 90%; }
+    #msg .row { margin-top: 14px; display: flex; gap: 8px; }
 
-    #urlInput {
-      flex: 1;
-      padding: 8px 12px;
-      border: 2px solid #e0e0e0;
-      border-radius: 8px;
-      font-size: 14px;
-      outline: none;
-      transition: border-color 0.2s;
-      min-width: 0;
-    }
-
-    #urlInput:focus {
-      border-color: #4a90d9;
-    }
-
-    #urlInput::placeholder {
-      color: #aaa;
-    }
-
-    .btn {
-      padding: 8px 16px;
-      border: none;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.2s, transform 0.1s;
-      white-space: nowrap;
-    }
-
-    .btn:active { transform: scale(0.96); }
-
-    .btn-primary {
-      background: #4a90d9;
-      color: white;
-    }
-    .btn-primary:hover { background: #3a7bc8; }
-
-    .btn-window {
-      background: #27ae60;
-      color: white;
-      padding: 8px 12px;
-    }
-    .btn-window:hover { background: #219a52; }
-
-    .btn-hide {
-      background: #e8e8e8;
-      color: #555;
-      padding: 8px 10px;
-    }
-    .btn-hide:hover { background: #ddd; }
-
-    .btn-icon {
-      background: #e8e8e8;
-      color: #555;
-      padding: 8px 11px;
-      font-size: 15px;
-      line-height: 1;
-    }
-    .btn-icon:hover { background: #ddd; }
-
-    /* Toggle button (when controls are hidden) */
-    #toggleBtn {
-      position: absolute;
-      top: 8px;
-      right: 8px;
-      z-index: 101;
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      border: none;
-      background: rgba(255,255,255,0.9);
-      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
-      cursor: pointer;
-      font-size: 16px;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      transition: background 0.2s, opacity 0.2s;
-    }
-    #toggleBtn:hover { background: rgba(255,255,255,1); }
-    #toggleBtn.visible { display: flex; }
-
-    /* Slide Show: the gear stays available for the presenter, but faint */
-    body.presenting #toggleBtn { opacity: 0.25; }
-    body.presenting #toggleBtn:hover,
-    body.presenting #toggleBtn:focus-visible { opacity: 1; }
-
-    /* Environment badge */
-    #envBadge {
-      position: absolute;
-      top: 58px;
-      right: 12px;
-      z-index: 100;
-      padding: 4px 10px;
-      border-radius: 12px;
-      font-size: 10px;
-      font-weight: 600;
-      letter-spacing: 0.3px;
-      transition: opacity 0.3s ease;
-    }
-    #envBadge.online {
-      background: #fff3cd;
-      color: #856404;
-      border: 1px solid #ffc107;
-    }
-    #envBadge.desktop {
-      background: #d4edda;
-      color: #155724;
-      border: 1px solid #28a745;
-    }
-    #envBadge.hidden { opacity: 0; pointer-events: none; }
-
-    /* Inner wrapper - white area inside the blue grab border */
-    #appWrapper {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      background: #f0f2f5;
-      border-radius: 4px;
-      overflow: hidden;
-    }
-
-    /* iframe */
-    #webFrame {
-      width: 100%;
-      height: 100%;
-      border: none;
-      background: white;
-    }
-
-    /* Error / status overlay */
-    #overlay {
-      position: absolute;
-      top: 0; left: 0; right: 0; bottom: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      background: #f0f2f5;
-      z-index: 50;
-      text-align: center;
-      padding: 2em;
-    }
-
-    #overlay.hidden { display: none; }
-
-    #overlay .emoji { font-size: 48px; margin-bottom: 16px; }
-    #overlay h2 { color: #333; font-size: 20px; margin-bottom: 8px; }
-    #overlay p { color: #777; font-size: 14px; max-width: 460px; line-height: 1.5; }
-    #overlay .overlay-btn {
-      display: inline-block;
-      margin-top: 16px;
-      padding: 10px 24px;
-      background: #27ae60;
-      color: white;
-      border: none;
-      border-radius: 8px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.2s;
-    }
-    #overlay .overlay-btn:hover { background: #219a52; }
-    #overlay .overlay-btn.secondary {
-      background: #4a90d9;
-      margin-left: 8px;
-    }
-    #overlay .overlay-btn.secondary:hover { background: #3a7bc8; }
-    #overlay .tip {
-      margin-top: 20px;
-      padding: 12px 20px;
-      background: #fff3cd;
-      border: 1px solid #ffc107;
-      border-radius: 8px;
-      color: #856404;
-      font-size: 12px;
-      max-width: 460px;
-    }
-
-    #overlay .btn-row { margin-top: 16px; }
-    #overlay .welcome-tip { margin-top: 8px; font-size: 13px; color: #999; }
-    #overlay .credit { margin-top: 24px; opacity: 0.5; font-size: 12px; color: #999; }
-    #overlay .overlay-link {
-      margin-top: 12px;
-      max-width: 90%;
-      color: #2c6cb0;
-      font-size: 14px;
-      font-weight: 600;
-      word-break: break-all;
-    }
-
-    /* "Site not showing?" hint */
-    #hint {
-      position: absolute;
-      bottom: 14px;
-      left: 50%;
-      transform: translate(-50%, 8px);
-      z-index: 95;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 6px 6px 14px;
-      background: rgba(255, 255, 255, 0.97);
-      border-radius: 20px;
-      box-shadow: 0 2px 12px rgba(0,0,0,0.18);
-      font-size: 12px;
-      color: #555;
-      white-space: nowrap;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.3s ease, transform 0.3s ease;
-    }
-    #hint.visible { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
-    #hint button {
-      border: none;
-      border-radius: 14px;
-      cursor: pointer;
-      font-size: 12px;
-      font-weight: 600;
-    }
-    #hint .hint-open { background: #27ae60; color: white; padding: 5px 12px; }
-    #hint .hint-open:hover { background: #219a52; }
-    #hint .hint-close { background: transparent; color: #999; padding: 5px 8px; }
-    #hint .hint-close:hover { color: #555; }
-
-    /* Branding footer */
-    #branding {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      z-index: 90;
-      background: linear-gradient(135deg, #1a1a2e, #16213e);
-      color: rgba(255,255,255,0.85);
-      padding: 6px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 11px;
-      transition: opacity 0.3s ease;
-    }
-    #branding.hidden { opacity: 0; pointer-events: none; }
-
-    /* Until PowerPoint says whether the presentation is being shown, keep the
-       controls and the welcome text out of sight, so the audience never sees
-       them flash when the slide appears. finishStarting() removes this. */
-    body.starting #config,
-    body.starting #envBadge,
-    body.starting #branding,
-    body.starting #overlay > * { opacity: 0; pointer-events: none; }
-    #branding .brand-left {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    #branding .brand-logo {
-      width: 20px;
-      height: 20px;
-      background: linear-gradient(135deg, #4a90d9, #63b3ed);
-      border-radius: 5px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 900;
-      font-size: 12px;
-      color: white;
-    }
-    #branding .brand-name {
-      font-weight: 700;
-      color: #63b3ed;
-      letter-spacing: 0.3px;
-    }
-    #branding .brand-separator {
-      color: rgba(255,255,255,0.3);
-      margin: 0 2px;
-    }
-    #branding .brand-author {
-      color: rgba(255,255,255,0.6);
-      font-weight: 400;
-    }
-    #branding .brand-right {
-      color: rgba(255,255,255,0.4);
-      font-size: 10px;
-    }
-    #branding a {
-      color: #63b3ed;
-      text-decoration: none;
-    }
-    #branding a:hover { text-decoration: underline; }
-
-    /* Loading spinner */
-    #loading {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      z-index: 60;
-      display: none;
-      text-align: center;
-    }
+    /* Indicador de carregamento */
+    #loading { position: absolute; top: 50%; left: 50%; z-index: 6; width: 32px; height: 32px;
+      margin: -16px 0 0 -16px; border: 3px solid #e0e0e0; border-top-color: #4a90d9;
+      border-radius: 50%; animation: spin .8s linear infinite; display: none; }
     #loading.active { display: block; }
-    .spinner {
-      width: 40px; height: 40px;
-      border: 4px solid #e0e0e0;
-      border-top-color: #4a90d9;
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-      margin: 0 auto 12px;
-    }
-    #loading .loading-text {
-      font-size: 12px;
-      color: #999;
-    }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    @media (prefers-reduced-motion: reduce) {
-      * { transition: none !important; }
-      .spinner { animation-duration: 2s; }
-    }
+    /* Até o PowerPoint informar se está em apresentação, nada aparece */
+    body.starting #config, body.starting #msg { visibility: hidden; }
   </style>
   <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
   <script src="url-tools.js"></script>
 </head>
 <body class="starting">
-<div id="appWrapper">
-
-  <!-- Control bar -->
-  <div id="config">
-    <span class="icon" aria-hidden="true">🌐</span>
-    <input id="urlInput" type="text" placeholder="Enter website URL (e.g. https://example.com)" aria-label="Website URL" />
-    <button class="btn btn-primary" onclick="loadUrl()">Load</button>
-    <button class="btn btn-icon" onclick="reloadFrame()" title="Reload page" aria-label="Reload page">↻</button>
-    <button class="btn btn-icon" onclick="toggleFullscreen()" title="Fullscreen" aria-label="Fullscreen">⛶</button>
-    <button id="btnOpenWindow" class="btn btn-window" onclick="openInDialog()" title="Open in a separate window">Window</button>
-    <button class="btn btn-hide" onclick="toggleControls()" title="Hide controls" aria-label="Hide controls">✕</button>
-  </div>
-
-  <!-- Show controls button -->
-  <button id="toggleBtn" onclick="toggleControls()" title="Show controls" aria-label="Show controls">⚙</button>
-
-  <!-- Environment badge -->
-  <div id="envBadge"></div>
-
-  <!-- Welcome / error overlay (content is built by showWelcome() and showError()) -->
-  <div id="overlay" role="status" aria-live="polite"></div>
-
-  <!-- "Site not showing?" hint, shown briefly after a page loads -->
-  <div id="hint" role="status">
-    <span>Site not showing?</span>
-    <button class="hint-open" onclick="openInDialog()">Open in window</button>
-    <button class="hint-close" onclick="hideHint()" title="Dismiss" aria-label="Dismiss">✕</button>
-  </div>
-
-  <!-- Branding footer -->
-  <div id="branding">
-    <div class="brand-left">
-      <div class="brand-logo">W</div>
-      <span class="brand-name">PowerPoint WebViewer</span>
-      <span class="brand-separator">|</span>
-      <span class="brand-author">based on Live Website Viewer by Pedro Hernandez (MIT)</span>
-    </div>
-    <div class="brand-right">
-      <a href="https://github.com/victor-torezani/powerpoint-webviewer" target="_blank" rel="noopener">github.com/victor-torezani/powerpoint-webviewer</a>
-    </div>
-  </div>
-
-  <!-- Loading indicator -->
-  <div id="loading" role="status" aria-live="polite">
-    <div class="spinner"></div>
-    <div class="loading-text">Loading website...</div>
-  </div>
-
-  <!-- Website frame -->
-  <iframe id="webFrame" src="" title="Embedded website"
+  <iframe id="webFrame" src="" title="Página"
           allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
           allowfullscreen
           sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-presentation"></iframe>
 
-</div><!-- /appWrapper -->
+  <div id="msg" class="hidden" role="status" aria-live="polite"></div>
+  <div id="loading" role="status" aria-label="Carregando"></div>
+
+  <div id="config">
+    <input id="urlInput" type="text" placeholder="https://..." aria-label="Endereço da página" />
+    <select id="res" title="Largura com que a página é desenhada" aria-label="Resolução da página">
+      <option value="0">Auto</option>
+      <option value="1280">1280 px</option>
+      <option value="1600">1600 px</option>
+      <option value="1920">1920 px</option>
+      <option value="2560">2560 px</option>
+    </select>
+    <button class="btn primary" id="btnLoad">Load</button>
+    <button class="btn" id="btnReload" title="Recarregar" aria-label="Recarregar">↻</button>
+    <button class="btn" id="btnFull" title="Tela cheia" aria-label="Tela cheia">⛶</button>
+    <button class="btn" id="btnHide" title="Ocultar barra" aria-label="Ocultar barra">✕</button>
+  </div>
+  <button id="toggleBtn" title="Mostrar barra" aria-label="Mostrar barra">⚙</button>
 
   <script>
-    const APP_VERSION = '1.5.0';
-    const HINT_DELAY_MS = 2500;     // wait before offering "Open in window"
-    const HINT_DURATION_MS = 15000; // then hide it again
-    const VIEW_CHECK_MS = 1000;     // how often to check for Slide Show
-    const START_FALLBACK_MS = 3000; // show the controls even if Office never answers
+    const APP_VERSION = '1.5.1';
+    const VIEW_CHECK_MS = 1000;      // checagem do modo apresentação
+    const START_FALLBACK_MS = 3000;  // mostra a barra mesmo se o Office não responder
+    const LOAD_TIMEOUT_MS = 15000;
 
-    const urlInput = document.getElementById('urlInput');
-    const webFrame = document.getElementById('webFrame');
-    const overlay = document.getElementById('overlay');
-    const loading = document.getElementById('loading');
-    const config = document.getElementById('config');
-    const toggleBtn = document.getElementById('toggleBtn');
-    const branding = document.getElementById('branding');
-    const envBadge = document.getElementById('envBadge');
-    const appWrapper = document.getElementById('appWrapper');
-    const hint = document.getElementById('hint');
+    const $ = id => document.getElementById(id);
+    const urlInput = $('urlInput'), webFrame = $('webFrame'), msg = $('msg'), res = $('res'),
+          loading = $('loading'), config = $('config'), toggleBtn = $('toggleBtn');
 
-    let controlsVisible = true;
-    let isOnline = false;        // true if running in PowerPoint Online
-    let officeReady = false;
-    let currentPageUrl = '';     // the URL the user entered (used for "Open in Window")
-    let currentUrl = '';         // the URL loaded in the frame (YouTube/Vimeo become embed URLs)
-    let frameLoading = false;    // true from startFrameLoad() until the frame's load event
-    let frameReady = false;      // true when the frame shows currentUrl
-    let loadTimeoutId = null;
-    let hintShowTimer = null;
-    let hintHideTimer = null;
-    let activeDialog = null;
-    let lastView = null;             // 'edit' or 'read' (Slide Show / Reading View)
-    let controlsBeforeShow = true;   // restored when the Slide Show ends
-    let viewTimer = null;
+    let officeReady = false, currentUrl = '', frameLoading = false, loadTimer = null;
+    let controlsVisible = true, lastView = null, controlsBeforeShow = true, viewTimer = null;
+    let virtualWidth = 0;            // 0 = tamanho real do quadro
 
-    // ─── Detect environment ───────────────────────────────
-    function detectEnvironment() {
-      try {
-        // Office.context.platform: 'OfficeOnline', 'PC', 'Mac', 'iOS', 'Android'
-        const platform = Office.context.platform;
-        if (platform === Office.PlatformType.OfficeOnline) {
-          isOnline = true;
-          envBadge.textContent = 'POWERPOINT ONLINE';
-          envBadge.className = 'online';
-        } else {
-          isOnline = false;
-          envBadge.textContent = 'DESKTOP';
-          envBadge.className = 'desktop';
-        }
-      } catch (e) {
-        // If Office API not available, assume standalone/testing
-        envBadge.textContent = 'STANDALONE';
-        envBadge.className = 'desktop';
-      }
-    }
-
-    // ─── Small DOM helpers ────────────────────────────────
-    // Messages are built with DOM nodes (not innerHTML) so a URL can never
-    // be interpreted as HTML.
-    function make(tag, className, text) {
-      var node = document.createElement(tag);
-      if (className) node.className = className;
-      if (text) node.textContent = text;
-      return node;
-    }
-
-    function makeButton(label, className, onClick) {
-      var b = make('button', className, label);
-      b.addEventListener('click', onClick);
-      return b;
-    }
-
-    function makeTip(html) {
-      // Only ever called with fixed text written in this file
-      var tip = make('div', 'tip');
-      tip.innerHTML = html;
-      return tip;
-    }
-
-    function resetOverlay() {
-      overlay.textContent = '';
-      overlay.classList.remove('hidden');
-      loading.classList.remove('active');
-      hideHint();
-    }
-
-    // ─── Show error in overlay ────────────────────────────
-    function showError(title, message, showButtons) {
-      resetOverlay();
-      overlay.appendChild(make('div', 'emoji', '⚠️'));
-      overlay.appendChild(make('h2', null, title));
-      overlay.appendChild(make('p', null, message));
-
-      if (showButtons && currentUrl) {
-        var row = make('div', 'btn-row');
-        row.appendChild(makeButton('Open in Window', 'overlay-btn', openInDialog));
-        row.appendChild(makeButton('Retry in Frame', 'overlay-btn secondary', retryLoad));
-        overlay.appendChild(row);
-        if (isOnline) {
-          overlay.appendChild(makeTip('<strong>Tip:</strong> In PowerPoint Online, many websites block being embedded in frames. Use <strong>"Open in Window"</strong> to view the site in a separate browser window, or try <strong>"Window"</strong> button in the toolbar.'));
-        }
-      } else if (currentUrl) {
-        // A message (e.g. "Invalid URL") covering a site that is still loaded:
-        // let the user go back to it instead of leaving them stuck.
-        var back = make('div', 'btn-row');
-        back.appendChild(makeButton('Back', 'overlay-btn secondary', backToSlide));
-        overlay.appendChild(back);
-      }
-    }
-
-    // ─── Close a message and return to what the slide should show ──
-    function backToSlide() {
-      if (frameReady) {
-        overlay.classList.add('hidden');
-      } else if (currentUrl) {
-        showCurrentUrl();
-      } else {
-        showWelcome();
-      }
-    }
-
-    // ─── Show a clickable link when a window could not be opened ──
-    function showOpenLink(url) {
-      resetOverlay();
-      overlay.appendChild(make('div', 'emoji', '🔗'));
-      overlay.appendChild(make('h2', null, 'Open the website'));
-      overlay.appendChild(make('p', null, 'The window could not be opened automatically (it may have been blocked). Click the link below to open the website:'));
-
-      var link = make('a', 'overlay-link', url);
-      link.href = url;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      overlay.appendChild(link);
-
-      var row = make('div', 'btn-row');
-      row.appendChild(makeButton('Back to slide', 'overlay-btn secondary', backToSlide));
-      overlay.appendChild(row);
-    }
-
-    // ─── http:// site on an https:// add-in ───────────────
-    // The browser refuses to show it in the frame (mixed content), so say so
-    // right away instead of waiting for the load timeout.
-    function showInsecureSite() {
-      frameLoading = false;   // ignore a late load event from the previous site
-      frameReady = false;
-      clearTimeout(loadTimeoutId);
-      resetOverlay();
-      overlay.appendChild(make('div', 'emoji', '🔓'));
-      overlay.appendChild(make('h2', null, 'This site can’t be shown in the slide'));
-      overlay.appendChild(make('p', null,
-        'Its address starts with http:// (not secure). Inside PowerPoint, only secure https:// websites can be shown. ' +
-        'Open it in your browser, or try the secure version of the address.'));
-
-      var row = make('div', 'btn-row');
-      row.appendChild(makeButton('Open in browser', 'overlay-btn', function () {
-        openInBrowser(currentPageUrl, true);
-      }));
-      row.appendChild(makeButton('Try https://', 'overlay-btn secondary', tryHttps));
-      overlay.appendChild(row);
-    }
-
-    function tryHttps() {
-      urlInput.value = currentPageUrl.replace(/^http:/i, 'https:');
-      loadUrl();
-    }
-
-    // ─── Show welcome screen ──────────────────────────────
-    function showWelcome() {
-      resetOverlay();
-      overlay.appendChild(make('div', 'emoji', '🌐'));
-      overlay.appendChild(make('h2', null, 'PowerPoint WebViewer'));
-
-      var intro = make('p');
-      intro.innerHTML = 'Enter a website URL above and click <strong>Load</strong> to display it inside this slide.';
-      overlay.appendChild(intro);
-      overlay.appendChild(make('p', 'welcome-tip', '💡 Tip: paste a YouTube or Vimeo link to embed a video.'));
-
-      if (isOnline) {
-        overlay.appendChild(makeTip('<strong>PowerPoint Online detected:</strong> Some websites may not display inside the frame. If a site does not load, use the <strong>"Window"</strong> button to open it in a separate browser window.'));
-      }
-
-      var credit = make('div', 'credit');
-      credit.innerHTML = 'Based on Live Website Viewer by <strong>Pedro Hernandez</strong> (PeopleWorks Services, MIT license) &middot; v' + APP_VERSION;
-      overlay.appendChild(credit);
-    }
-
-    // ─── Ask before opening a saved link to another site ──
-    // A presentation file can be edited by anyone, so a saved link that is
-    // not on the add-in's own site is only opened after the user agrees.
-    function askBeforeOpening(pageUrl) {
-      resetOverlay();
-      overlay.appendChild(make('div', 'emoji', '🛡️'));
-      overlay.appendChild(make('h2', null, 'Open this website?'));
-      overlay.appendChild(make('p', null, 'This slide was saved with a link to a site outside the add-in. Open it only if you trust this presentation:'));
-      overlay.appendChild(make('div', 'overlay-link', pageUrl));
-      var row = make('div', 'btn-row');
-      row.appendChild(makeButton('Open', 'overlay-btn', function () {
-        urlInput.value = pageUrl;
-        setCurrentUrl(pageUrl);
-        showCurrentUrl();
-      }));
-      row.appendChild(makeButton('Cancel', 'overlay-btn secondary', function () {
-        urlInput.value = '';
-        showWelcome();
-      }));
-      overlay.appendChild(row);
-    }
-
-    // ─── "Site not showing?" hint ─────────────────────────
-    // Browsers do not tell the page when a site refuses to be framed
-    // (X-Frame-Options / frame-ancestors): the frame just shows an error page.
-    // So after every load we briefly offer to open the site in a window.
-    function scheduleHint() {
-      hideHint();
-      // YouTube / Vimeo embed players always allow framing — no hint needed
-      if (currentUrl !== currentPageUrl) return;
-      hintShowTimer = setTimeout(function () {
-        if (!controlsVisible || !currentUrl || !overlay.classList.contains('hidden')) return;
-        hint.classList.add('visible');
-        hintHideTimer = setTimeout(hideHint, HINT_DURATION_MS);
-      }, HINT_DELAY_MS);
-    }
-
-    function hideHint() {
-      clearTimeout(hintShowTimer);
-      clearTimeout(hintHideTimer);
-      hint.classList.remove('visible');
-    }
-
-    // ─── Show / hide controls ─────────────────────────────
-    function setControlsVisible(visible) {
-      controlsVisible = visible;
-      if (visible) {
-        config.classList.remove('hidden');
-        toggleBtn.classList.remove('visible');
-        envBadge.classList.remove('hidden');
-        // Show branding only if no website is loaded
-        if (!currentUrl) branding.classList.remove('hidden');
-      } else {
-        config.classList.add('hidden');
-        toggleBtn.classList.add('visible');
-        envBadge.classList.add('hidden');
-        branding.classList.add('hidden');
-        hideHint();
-      }
-    }
-
-    function toggleControls() {
-      setControlsVisible(!controlsVisible);
-    }
-
-    // ─── Hide the controls during the Slide Show ──────────
-    // PowerPoint reports 'read' in Slide Show and Reading View, 'edit' otherwise.
-    // getActiveViewAsync works with the Restricted permission; listening for
-    // the ActiveViewChanged event would need ReadWriteDocument, so we ask
-    // once a second instead. The presenter can still show the controls with
-    // the gear; we only act when the view changes.
-    function watchActiveView() {
-      var doc = Office.context && Office.context.document;
-      if (!doc || typeof doc.getActiveViewAsync !== 'function') {
-        finishStarting();
+    // ─── Resolução virtual ──────────────────────────────
+    function applyScale() {
+      const w = window.innerWidth, h = window.innerHeight;
+      if (!virtualWidth || virtualWidth <= w) {
+        webFrame.style.width = '100%'; webFrame.style.height = '100%'; webFrame.style.transform = '';
         return;
       }
+      const k = w / virtualWidth;
+      webFrame.style.width = virtualWidth + 'px';
+      webFrame.style.height = (h / k) + 'px';
+      webFrame.style.transform = 'scale(' + k + ')';
+    }
+    window.addEventListener('resize', applyScale);
 
-      function check() {
-        try {
-          doc.getActiveViewAsync(function (result) {
-            if (result.status === Office.AsyncResultStatus.Failed) {
-              stopWatchingView();
-              return;
-            }
-            applyView(result.value);
-          });
-        } catch (e) {
-          stopWatchingView();
-        }
+    // ─── Mensagens (montadas com nós DOM, nunca com HTML vindo de URL) ──
+    function make(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; }
+    function button(label, cls, fn) { const b = make('button', 'btn ' + (cls || ''), label); b.addEventListener('click', fn); return b; }
+    function hideMsg() { msg.classList.add('hidden'); msg.textContent = ''; }
+    function showMsg(title, text, buttons, link) {
+      msg.textContent = '';
+      msg.appendChild(make('h2', null, title));
+      if (text) msg.appendChild(make('p', null, text));
+      if (link) msg.appendChild(make('div', 'link', link));
+      if (buttons && buttons.length) { const r = make('div', 'row'); buttons.forEach(b => r.appendChild(b)); msg.appendChild(r); }
+      msg.classList.remove('hidden');
+      loading.classList.remove('active');
+    }
+
+    // ─── Barra ──────────────────────────────────────────
+    function setControlsVisible(v) {
+      controlsVisible = v;
+      config.classList.toggle('hidden', !v);
+      toggleBtn.classList.toggle('visible', !v);
+    }
+
+    // ─── Carregar página ────────────────────────────────
+    function show(pageUrl) {
+      currentUrl = UrlTools.toEmbedUrl(pageUrl);
+      if (UrlTools.isBlockedAsMixedContent(currentUrl, location.protocol)) {
+        webFrame.src = '';
+        showMsg('Esta página não pode ser exibida no slide',
+          'O endereço começa com http:// (não seguro). Dentro do PowerPoint só é possível exibir páginas https://.',
+          [button('Tentar https://', 'primary', () => { urlInput.value = pageUrl.replace(/^http:/i, 'https:'); loadTyped(); })]);
+        return;
       }
+      hideMsg();
+      applyScale();
+      loading.classList.add('active');
+      frameLoading = true;
+      webFrame.src = currentUrl;
+      clearTimeout(loadTimer);
+      loadTimer = setTimeout(() => {
+        if (frameLoading) showMsg('A página não carregou',
+          'A página demorou demais ou não permite ser exibida dentro de outra página.',
+          [button('Tentar de novo', 'primary', () => show(urlInput.value))]);
+      }, LOAD_TIMEOUT_MS);
+    }
 
-      // Start the timer first, so a failing first check can stop it
+    webFrame.addEventListener('load', () => {
+      if (!currentUrl || !frameLoading) return;
+      frameLoading = false;
+      clearTimeout(loadTimer);
+      loading.classList.remove('active');
+    });
+
+    function saveSetting(key, value) {
+      try {
+        const s = officeReady && Office.context.document && Office.context.document.settings;
+        if (s) { s.set(key, value); s.saveAsync(() => {}); }
+      } catch (e) { /* fora do Office */ }
+    }
+
+    function loadTyped() {
+      const typed = urlInput.value.trim();
+      if (!typed) return;
+      const pageUrl = UrlTools.safeUrl(typed);
+      if (!pageUrl) {
+        showMsg('Endereço inválido', 'Use um endereço que comece com https://.', [button('Voltar', '', hideMsg)]);
+        return;
+      }
+      urlInput.value = pageUrl;
+      show(pageUrl);
+      saveSetting('webViewerUrl', pageUrl);
+    }
+
+    // Link salvo na apresentação que aponta para outro site: pedir confirmação,
+    // porque o arquivo .pptx pode ter sido editado por qualquer pessoa.
+    function askBeforeOpening(pageUrl) {
+      showMsg('Abrir esta página?',
+        'Este slide foi salvo com um link para um site fora do suplemento. Abra somente se confiar nesta apresentação:',
+        [button('Abrir', 'primary', () => { urlInput.value = pageUrl; show(pageUrl); }),
+         button('Cancelar', '', () => { urlInput.value = ''; hideMsg(); })],
+        pageUrl);
+    }
+
+    // ─── Tela cheia ─────────────────────────────────────
+    function toggleFullscreen() {
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
+        (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+        return;
+      }
+      const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (!req) { setControlsVisible(false); return; }
+      try {
+        const r = req.call(el);
+        if (r && r.catch) r.catch(() => setControlsVisible(false));
+      } catch (e) { setControlsVisible(false); }
+    }
+    const onFs = () => setControlsVisible(!(document.fullscreenElement || document.webkitFullscreenElement));
+    document.addEventListener('fullscreenchange', onFs);
+    document.addEventListener('webkitfullscreenchange', onFs);
+
+    // ─── Modo apresentação: esconder a barra ────────────
+    function finishStarting() { clearTimeout(startTimer); document.body.classList.remove('starting'); }
+    function applyView(view) {
+      if (view === lastView) return;
+      const first = lastView === null;
+      lastView = view;
+      if (view === 'read') { controlsBeforeShow = controlsVisible; setControlsVisible(false); }
+      else if (!first) setControlsVisible(controlsBeforeShow);
+      finishStarting();
+    }
+    function watchActiveView() {
+      const doc = Office.context && Office.context.document;
+      if (!doc || typeof doc.getActiveViewAsync !== 'function') { finishStarting(); return; }
+      const stop = () => { clearInterval(viewTimer); finishStarting(); };
+      const check = () => {
+        try {
+          doc.getActiveViewAsync(r => { if (r.status === Office.AsyncResultStatus.Failed) stop(); else applyView(r.value); });
+        } catch (e) { stop(); }
+      };
       viewTimer = setInterval(check, VIEW_CHECK_MS);
       check();
     }
 
-    function stopWatchingView() {
-      clearInterval(viewTimer);
-      viewTimer = null;
-      finishStarting();
-    }
-
-    function applyView(view) {
-      if (view === lastView) return;
-      var firstCheck = lastView === null;
-      lastView = view;
-
-      if (view === 'read') {
-        controlsBeforeShow = controlsVisible;
-        document.body.classList.add('presenting');
-        setControlsVisible(false);
-      } else {
-        document.body.classList.remove('presenting');
-        if (!firstCheck) setControlsVisible(controlsBeforeShow);
-      }
-      finishStarting();
-    }
-
-    // Reveal the controls and the welcome text (see body.starting in the CSS)
-    function finishStarting() {
-      clearTimeout(startFallbackTimer);
-      document.body.classList.remove('starting');
-    }
-
-    // ─── Load the current URL into the frame ──────────────
-    function setCurrentUrl(pageUrl) {
-      currentPageUrl = pageUrl;
-      currentUrl = UrlTools.toEmbedUrl(pageUrl);
-    }
-
-    function startFrameLoad() {
-      hideHint();
-      overlay.classList.add('hidden');
-      branding.classList.add('hidden');
-      loading.classList.add('active');
-      frameLoading = true;
-      frameReady = false;
-      webFrame.src = currentUrl;
-      startLoadTimeout();
-    }
-
-    // Show currentUrl in the frame, or explain right away why it can't be
-    function showCurrentUrl() {
-      if (UrlTools.isBlockedAsMixedContent(currentUrl, location.protocol)) {
-        branding.classList.add('hidden');
-        showInsecureSite();
-      } else {
-        startFrameLoad();
-      }
-    }
-
-    // ─── Reload the current page ──────────────────────────
-    function reloadFrame() {
-      if (!currentUrl) {
-        showWelcome();
-        return;
-      }
-      showCurrentUrl();
-    }
-
-    // ─── Retry loading in iframe ──────────────────────────
-    function retryLoad() {
-      if (currentUrl) showCurrentUrl();
-    }
-
-    // ─── Fullscreen toggle ────────────────────────────────
-    function toggleFullscreen() {
-      var fsElement = document.fullscreenElement || document.webkitFullscreenElement;
-      if (fsElement) {
-        var exitFs = document.exitFullscreen || document.webkitExitFullscreen;
-        if (exitFs) exitFs.call(document);
-        return;
-      }
-      var requestFs = appWrapper.requestFullscreen || appWrapper.webkitRequestFullscreen;
-      if (requestFs) {
-        try {
-          var result = requestFs.call(appWrapper);
-          if (result && typeof result.catch === 'function') {
-            // Fullscreen blocked (common inside Office) — fall back to a clean view
-            result.catch(function () { setControlsVisible(false); });
-          }
-        } catch (e) {
-          setControlsVisible(false);
-        }
-      } else {
-        setControlsVisible(false);
-      }
-    }
-
-    function onFullscreenChange() {
-      var active = !!(document.fullscreenElement || document.webkitFullscreenElement);
-      setControlsVisible(!active);
-    }
-    document.addEventListener('fullscreenchange', onFullscreenChange);
-    document.addEventListener('webkitfullscreenchange', onFullscreenChange);
-
-    // ─── Open URL in a separate window ────────────────────
-    // Office's Dialog API only opens pages on the add-in's own domain, so we
-    // open dialog.html (same domain), which then redirects to the website.
-    function openInDialog() {
-      var typed = urlInput.value.trim();
-      var url = typed ? UrlTools.safeUrl(typed) : currentPageUrl;
-
-      if (!typed && !url) {
-        showError('Empty URL', 'Please enter a website URL first.', false);
-        return;
-      }
-      if (!url) {
-        showError('Invalid URL', 'Please enter a valid website address that starts with http:// or https://.', false);
-        return;
-      }
-
-      hideHint();
-
-      // Office's dialog window only opens https:// pages (all of them, not
-      // just the first one), so http:// sites go straight to the browser.
-      if (/^https:/i.test(url) && openOfficeDialog(url)) return;
-      openInBrowser(url, true);
-    }
-
-    // Returns true if Office's Dialog API took the request
-    function openOfficeDialog(url) {
-      try {
-        if (officeReady && Office.context && Office.context.ui && Office.context.ui.displayDialogAsync) {
-          closeActiveDialog();
-          var bridge = new URL('dialog.html', location.href);
-          bridge.searchParams.set('url', url);
-
-          Office.context.ui.displayDialogAsync(bridge.href, {
-            width: 80,
-            height: 80,
-            promptBeforeOpen: false
-          }, function (result) {
-            if (result.status === Office.AsyncResultStatus.Failed) {
-              var code = result.error && result.error.code;
-              console.warn('Dialog API failed:', code, result.error && result.error.message);
-              // 12007: a window is already open (e.g. a double click), nothing to do
-              if (code === 12007) return;
-              // No longer inside the click, so a popup would be blocked
-              openInBrowser(url, false);
-              return;
-            }
-            activeDialog = result.value;
-            activeDialog.addEventHandler(Office.EventType.DialogEventReceived, function () {
-              activeDialog = null; // closed by the user
-            });
-          });
-          return true;
-        }
-      } catch (e) {
-        console.warn('Dialog API not available:', e);
-      }
-      return false;
-    }
-
-    // ─── Open a URL in the user's browser ─────────────────
-    // 1. Office's openBrowserWindow: PowerPoint for Windows, Mac and iPad
-    //    (not PowerPoint on the web). Accepts http:// and https://.
-    // 2. A normal popup, but only while still inside the user's click.
-    // 3. Otherwise, a link the user can click.
-    function openInBrowser(url, fromClick) {
-      if (canOpenBrowserWindow()) {
-        try {
-          Office.context.ui.openBrowserWindow(url);
-          return;
-        } catch (e) {
-          console.warn('openBrowserWindow failed:', e);
-        }
-      }
-      if (fromClick) {
-        var win = window.open(url, '_blank');
-        if (win) {
-          win.opener = null;
-          return;
-        }
-      }
-      showOpenLink(url);
-    }
-
-    function canOpenBrowserWindow() {
-      try {
-        return officeReady && !!Office.context && !!Office.context.ui &&
-          typeof Office.context.ui.openBrowserWindow === 'function' &&
-          !!Office.context.requirements &&
-          Office.context.requirements.isSetSupported('OpenBrowserWindowApi', '1.1');
-      } catch (e) {
-        return false;
-      }
-    }
-
-    function closeActiveDialog() {
-      if (!activeDialog) return;
-      try { activeDialog.close(); } catch (e) { /* already closed */ }
-      activeDialog = null;
-    }
-
-    // ─── Load timeout detection ───────────────────────────
-    function startLoadTimeout() {
-      clearTimeout(loadTimeoutId);
-
-      loadTimeoutId = setTimeout(function () {
-        // Still loading after the timeout: slow network, or the site may block framing
-        if (loading.classList.contains('active')) {
-          showError(
-            'Website did not load',
-            'The website is taking too long or may be blocking embedded display.' +
-            (isOnline ? ' This is common in PowerPoint Online.' : ''),
-            true
-          );
-        }
-      }, isOnline ? 12000 : 15000); // Shorter timeout for Online since it's more likely to fail
-    }
-
-    // ─── Save URL to Office settings ──────────────────────
-    // Note: the URL is stored inside the presentation file.
-    function saveUrl(url) {
-      try {
-        if (officeReady && Office.context && Office.context.document && Office.context.document.settings) {
-          Office.context.document.settings.set('webViewerUrl', url);
-          Office.context.document.settings.saveAsync(function (result) {
-            if (result.status === Office.AsyncResultStatus.Failed) {
-              console.warn('Could not save the URL in the presentation:', result.error && result.error.message);
-            }
-          });
-        }
-      } catch (e) {
-        // Silent: Office API not available (standalone/testing mode)
-      }
-    }
-
-    // ─── Load URL typed by the user ───────────────────────
-    function loadUrl() {
-      var typed = urlInput.value.trim();
-
-      if (!typed) {
-        showError('Empty URL', 'Please enter a website URL to load.', false);
-        return;
-      }
-
-      var pageUrl = UrlTools.safeUrl(typed);
-      if (!pageUrl) {
-        showError('Invalid URL', 'Please enter a valid website address that starts with http:// or https://.', false);
-        return;
-      }
-
-      // Show the normalized URL the user typed
-      urlInput.value = pageUrl;
-
-      // YouTube / Vimeo links become their embeddable player URL
-      setCurrentUrl(pageUrl);
-      showCurrentUrl();
-
-      // Save the URL the user typed (re-converted when reloaded)
-      saveUrl(pageUrl);
-    }
-
-    // ─── Handle iframe load events ────────────────────────
-    webFrame.addEventListener('load', function () {
-      if (!currentUrl) return; // initial empty frame
-      // Only react to loads we started: clicks inside the site also fire
-      // 'load', and should not bring back the "Site not showing?" hint.
-      if (!frameLoading) return;
-      frameLoading = false;
-
-      clearTimeout(loadTimeoutId);
-      loading.classList.remove('active');
-
-      // Check if iframe actually loaded content (blank page detection)
-      try {
-        // Readable only for same-origin pages; cross-origin sites throw (normal case)
-        var doc = webFrame.contentDocument;
-        if (doc && doc.body) {
-          var bodyContent = doc.body.innerHTML;
-          if (!bodyContent || bodyContent.trim() === '') {
-            showError(
-              'Website appears blank',
-              'The website loaded but shows no content. It may be blocking embedded display.',
-              true
-            );
-            return;
-          }
-        }
-      } catch (e) {
-        // Cross-origin: the site loaded from a different domain (expected)
-      }
-
-      frameReady = true;
-      overlay.classList.add('hidden');
-      branding.classList.add('hidden');
-      scheduleHint();
+    // ─── Eventos ────────────────────────────────────────
+    $('btnLoad').addEventListener('click', loadTyped);
+    $('btnReload').addEventListener('click', () => { if (currentUrl) show(urlInput.value || currentUrl); });
+    $('btnFull').addEventListener('click', toggleFullscreen);
+    $('btnHide').addEventListener('click', () => setControlsVisible(false));
+    toggleBtn.addEventListener('click', () => setControlsVisible(true));
+    urlInput.addEventListener('keydown', e => { if (e.key === 'Enter') loadTyped(); });
+    res.addEventListener('change', () => {
+      virtualWidth = parseInt(res.value, 10) || 0;
+      applyScale();
+      saveSetting('webViewerWidth', virtualWidth);
     });
 
-    // ─── Handle iframe errors ─────────────────────────────
-    webFrame.addEventListener('error', function () {
-      clearTimeout(loadTimeoutId);
-      showError(
-        'Could not load website',
-        'This website may block being embedded in frames, or there may be a connection issue.',
-        true
-      );
-    });
+    const startTimer = setTimeout(finishStarting, START_FALLBACK_MS);
 
-    // ─── Enter key to load ────────────────────────────────
-    urlInput.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') {
-        loadUrl();
-      }
-    });
-
-    // Prepare the welcome screen right away (updated once Office is ready).
-    // It stays out of sight until we know the view, or until the fallback.
-    showWelcome();
-    var startFallbackTimer = setTimeout(finishStarting, START_FALLBACK_MS);
-
-    // ─── Initialize with Office.js ────────────────────────
-    Office.onReady(function () {
+    Office.onReady(() => {
       officeReady = true;
-
-      // Detect environment
-      detectEnvironment();
-
-      // Hide the controls if the presentation is (or starts) being shown
       watchActiveView();
-
-      // Update welcome screen with environment-specific tips
-      if (!currentUrl) {
-        showWelcome();
-      }
-
-      // Load the URL saved for this slide. It comes from the presentation
-      // file, which anyone can edit, so it goes through the same safety
-      // check as a typed URL.
       try {
-        if (Office.context && Office.context.document && Office.context.document.settings) {
-          var savedUrl = Office.context.document.settings.get('webViewerUrl');
-          if (savedUrl) {
-            var pageUrl = UrlTools.safeUrl(String(savedUrl));
-            if (pageUrl && UrlTools.isTrustedUrl(pageUrl, location.origin)) {
-              urlInput.value = pageUrl;
-              setCurrentUrl(pageUrl);
-              showCurrentUrl();
-            } else if (pageUrl) {
-              askBeforeOpening(pageUrl);
-            } else {
-              showError(
-                'Saved link not opened',
-                'This slide contains a saved link that is not a normal website address, so it was not opened for your safety. Enter a new URL above.',
-                false
-              );
-            }
-          }
-        }
-      } catch (e) {
-        // Silent: Office API not available (standalone/testing mode)
-      }
+        const s = Office.context.document && Office.context.document.settings;
+        if (!s) return;
+        const w = parseInt(s.get('webViewerWidth'), 10);
+        if ([1280, 1600, 1920, 2560].indexOf(w) >= 0) { virtualWidth = w; res.value = String(w); applyScale(); }
+        const saved = s.get('webViewerUrl');
+        if (!saved) return;
+        const pageUrl = UrlTools.safeUrl(String(saved));
+        if (pageUrl && UrlTools.isTrustedUrl(pageUrl, location.origin)) { urlInput.value = pageUrl; show(pageUrl); }
+        else if (pageUrl) askBeforeOpening(pageUrl);
+        else showMsg('Link salvo não aberto', 'O link salvo neste slide não é um endereço web válido e não foi aberto por segurança.', [button('OK', '', hideMsg)]);
+      } catch (e) { /* fora do Office */ }
     });
   </script>
 </body>

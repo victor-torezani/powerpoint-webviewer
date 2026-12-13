@@ -1,8 +1,5 @@
 /*
- * url-tools.js — URL helpers shared by viewer.html and dialog.html.
- *
- * Live Website Viewer for PowerPoint
- * Created by Pedro Hernandez — PeopleWorks Services
+ * url-tools.js — URL helpers used by viewer.html (PowerPoint WebViewer).
  *
  * Works in the browser (window.UrlTools) and in Node (require) so it can be
  * unit-tested with `node --test`.
@@ -164,7 +161,7 @@
    * True when `url` is on the same origin as the add-in (`pageOrigin`, e.g.
    * location.origin). Pages published next to the add-in are trusted; any
    * other site needs the user's confirmation before it is opened from a saved
-   * link or from the dialog bridge.
+   * link.
    */
   function isTrustedUrl(url, pageOrigin) {
     if (!pageOrigin || pageOrigin === 'null') return false;
