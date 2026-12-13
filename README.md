@@ -16,7 +16,7 @@ Depois de atualizar o `manifest.xml`, remova e insira o suplemento de novo (o Po
 
 ## Usar
 
-1. Insira o suplemento no slide. Ele entra ocupando o slide 16:9 inteiro (1280 × 720).
+1. Insira o suplemento no slide (entra com 1000 × 563, em 16:9) e estique o quadro até ocupar o slide inteiro.
 2. Cole o endereço (`https://...`), escolha a resolução e clique em **Load**. Endereço e resolução ficam salvos no slide.
 3. Na apresentação, a barra some sozinha. Para reabri-la, passe o mouse no canto superior direito.
 

@@ -4,7 +4,7 @@
            xsi:type="ContentApp">
 
   <Id>c40c0bdd-dcaa-43b6-afbc-1ae64ef3b431</Id>
-  <Version>1.5.1.0</Version>
+  <Version>1.5.2.0</Version>
   <ProviderName>Victor Torezani</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
   <DisplayName DefaultValue="PowerPoint WebViewer"/>
@@ -19,9 +19,9 @@
 
   <DefaultSettings>
     <SourceLocation DefaultValue="https://powerpoint-webviewer.victortorezani.com.br/viewer.html"/>
-    <!-- Slide 16:9 inteiro (13,33 x 7,5 pol a 96 dpi) -->
-    <RequestedWidth>1280</RequestedWidth>
-    <RequestedHeight>720</RequestedHeight>
+    <!-- Máximo permitido pelo Office: 1000 x 1000. 1000 x 563 = 16:9; depois estique o quadro até o slide inteiro. -->
+    <RequestedWidth>1000</RequestedWidth>
+    <RequestedHeight>563</RequestedHeight>
   </DefaultSettings>
 
   <Permissions>Restricted</Permissions>

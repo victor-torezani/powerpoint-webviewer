@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.5.2] - 2026-12-12
+- Correção: `RequestedWidth`/`RequestedHeight` voltam a respeitar o limite do Office (máx. 1000). Com 1280 × 720 o manifest era recusado e o suplemento não aparecia na pasta compartilhada. Agora 1000 × 563 (16:9).
+
 ## [1.5.1] - 2026-12-12
 - Visualizador limpo: sem bordas, rodapé, selo de ambiente, textos de boas-vindas e dicas; só a página e uma barra de configuração que aparece na edição.
 - Botão **Window** e `dialog.html` removidos.
