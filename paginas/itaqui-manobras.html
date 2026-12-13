@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Itaqui — Ciclo de descarga em blocos (Alternativas 1 a 4)</title>
+<style>
+:root{color-scheme:light;--nv:#004764;--bl:#0095c8;--or:#d9822b;--orl:#fbede2;--g1:#f4f7f9;--g2:#eef3f7;--g3:#dfe7eb;--lb:#e3f1f8;--gt:#4a5a66;--tp:#1f1f1e;--ts:#6b6a66;--ok:#0F6E56;--warn:#854F0B;--acc:#185FA5;--bgn:#f1efe8;--bgw:#FAEEDA;--bga:#E6F1FB;--bd:rgba(0,0,0,.12);--bda:#85B7EB;--fa:#378ADD;--page:#fbfaf7;--card:#fff}
+body{margin:0;background:#fff;height:100vh;overflow:hidden;color:var(--tp);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{box-sizing:border-box;height:100vh;padding:10px 14px;display:grid;grid-template-columns:400px minmax(0,1fr);gap:22px}
+h1{font-size:20px;font-weight:500;margin:0 0 4px}h2{font-size:15px;font-weight:500;margin:22px 0 8px}
+.sub{font-size:13px;color:var(--ts);margin:0 0 14px}
+.ts{font-size:12px;fill:var(--ts);font-family:inherit}
+button,select{font:inherit;font-size:13px;color:var(--tp);background:transparent;border:0.5px solid var(--ts);border-radius:8px;padding:6px 11px;cursor:pointer}
+button:hover{background:var(--bgn)}button.pri{background:var(--fa);color:#fff;border-color:var(--fa)}
+.ac{text-align:left;padding:.6rem .8rem;border-radius:8px;border:0.5px solid var(--bd);background:transparent;cursor:pointer}
+.ac.on{border:2px solid var(--fa)}.ac .a{font-size:15px;font-weight:500}.ac .b{font-size:12px;color:var(--ts)}
+.mc{background:var(--bgn);border-radius:8px;padding:.55rem .75rem}.mc .l{font-size:12px;color:var(--ts)}.mc .v{font-size:17px;font-weight:500}
+.clock{font-variant-numeric:tabular-nums;font-size:26px;font-weight:500;min-width:120px}
+.lg{display:inline-flex;align-items:center;gap:5px;margin-right:12px}.lg i{display:inline-block;width:14px;height:7px;border-radius:1px}
+.act{font-size:13px;line-height:1.5;border:0.5px solid var(--bd);border-radius:8px;padding:.5rem .75rem;background:var(--card)}
+.act b{font-weight:500}.ver{font-size:12.5px;line-height:1.5;padding:.4rem .6rem;border-radius:6px;background:var(--bgw);color:var(--warn);margin-top:6px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{border-bottom:0.5px solid var(--bd);padding:5px 6px;text-align:left;vertical-align:top}th{font-weight:500;color:var(--ts)}
+.steps{max-height:340px;overflow:auto;border:0.5px solid var(--bd);border-radius:8px}
+.steps tr{cursor:pointer}.steps tr.on td{background:var(--bga)}.steps tr.done td{color:var(--ts)}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{width:100%}
+
+.left,.right{min-height:0;display:flex;flex-direction:column}
+.hd{font-size:17px;font-weight:600;color:var(--nv);border-bottom:2px solid var(--bl);padding-bottom:3px;margin:0 0 8px}
+.hd span{font-weight:400;color:var(--gt);font-size:14px}
+#alts{display:flex;flex-direction:column;gap:6px}
+.ac{border:0;border-left:5px solid var(--g3);border-radius:0;background:var(--g1);padding:7px 10px;width:100%}
+.ac.on{border:0;border-left:5px solid var(--nv);background:var(--lb)}
+.ac .a{display:flex;justify-content:space-between;font-size:16px;font-weight:700;color:var(--nv)}
+.ac .s{font-size:12.5px;color:var(--gt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ac .bar{display:flex;height:11px;margin:5px 0 3px}.ac .bar i{display:block;height:100%}
+.ac .b{font-size:13.5px;color:var(--gt)}.ac .b b{color:var(--tp)}
+.cleg{font-size:12.5px;color:var(--gt);margin:5px 0 10px}
+.seg{display:flex;gap:6px;margin-bottom:14px}.seg button{border:0;border-radius:4px;background:var(--g2);color:var(--nv);font-weight:600;padding:7px 10px;font-size:13.5px}
+.seg button.on{background:var(--nv);color:#fff}
+#mets{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mc{background:var(--g1);border-radius:0;border-left:4px solid var(--nv);padding:6px 10px}.mc.o{border-left-color:var(--or);background:var(--orl)}
+.mc .l{font-size:12.5px;color:var(--gt)}.mc .v{font-size:21px;font-weight:600;color:var(--nv)}
+.note{font-size:12px;color:var(--gt);margin-top:6px}
+.ctl{display:flex;gap:8px;align-items:center;margin-bottom:6px}.ctl input[type=range]{flex:1;accent-color:var(--bl)}
+.clock{color:var(--nv);font-weight:600;font-size:28px}
+button,select{border-radius:4px;border-color:#a5bec8;color:var(--nv)}button.pri{background:var(--bl);border-color:var(--bl);color:#fff}
+.legs{font-size:13px;color:var(--gt);margin:4px 0 6px}
+.steps{flex:1;min-height:0;max-height:none;border:0;border-radius:0;overflow-y:auto;scrollbar-width:none}.steps::-webkit-scrollbar{display:none}
+.steps table{font-size:14.5px}.steps th{position:sticky;top:0;background:#fff;font-size:13px;color:var(--gt)}
+.steps td{border-bottom:1px solid var(--g3);padding:5px 8px}.steps tr.on td{background:var(--lb);color:var(--nv);font-weight:600}
+
+/* Padrão de textos (px na tela com resolução 1920): 14 secundário · 15 tabela · 16 mapa e nomes · 17 títulos · 21 números · 28 relógio */
+body,button,select,label{font-size:14px}
+.ac .s,.ac .b,.cleg,.seg button,.mc .l,.note,.legs,.steps th,.hd span,label{font-size:14px}
+.steps table{font-size:15px}.ac .a{font-size:16px}.hd{font-size:17px}.mc .v{font-size:21px}
+svg[role=img]:not(#gantt) .ts{font-size:10.1px}
+#gantt .ts{font-size:8.8px}
+</style>
+</head>
+<body><div class="wrap">
+<aside class="left">
+<div class="hd">Alternativas</div>
+<div id="alts"></div>
+<div class="cleg"><span style="color:#d9822b">■</span> Descarga <span style="color:#0095c8">■</span> Manobras <span style="color:#004764">■</span> Checagens · escala comum</div>
+<div class="seg" id="mode"><button data-m="1" class="on">1 ponto de carregamento</button><button data-m="2">2 pontos de carregamento</button></div>
+<div class="hd">Indicadores do ciclo <span id="kname"></span></div>
+<div id="mets"></div>
+<div class="note">Ciclo VBM = total − chegada, pré e pós-descarga e partida</div>
+</aside>
+<main class="right">
+<div class="ctl">
+<span class="clock" id="clk">0:00:00</span>
+<button id="bR" title="Voltar ao início">⏮ Início</button>
+<button id="bP" title="Etapa anterior">◀ Etapa</button>
+<button id="bS" class="pri">▶ Iniciar</button>
+<button id="bN" title="Próxima etapa">Etapa ▶</button>
+<button id="bE" title="Ir para o fim do ciclo">⏭ Finalizar</button>
+<label style="color:var(--ts)">Velocidade <select id="spd"><option value="30">30×</option><option value="60" selected>60×</option><option value="120">120×</option><option value="300">300×</option><option value="600">600×</option><option value="1200">1.200×</option></select></label>
+<input type="range" id="scr" min="0" max="1000" step="1" value="0" aria-label="Linha do tempo"></div>
+<svg width="100%" viewBox="0 0 920 214" role="img" aria-label="Diagrama unifilar do terminal com projeções dos AMVs, cotas e vagões">
+<defs><clipPath id="cp"><rect x="20" y="0" width="880" height="214"/></clipPath></defs>
+<g id="amv"></g><g id="trk"></g><g id="pos"></g><g id="dim"></g><g id="veh" clip-path="url(#cp)"></g><g id="lbl"></g>
+</svg>
+<svg width="100%" viewBox="0 0 920 80" id="gantt" role="img" aria-label="Gráfico de Gantt do ciclo"></svg>
+<div class="legs">
+<span class="lg"><i style="background:#D85A30"></i>Loco (24 m)</span><span class="lg"><i style="background:#D4537E"></i>Locotrator (10 m)</span><span class="lg"><i style="background:#888780"></i>Carregado</span><span class="lg"><i style="background:#1D9E75"></i>Vazio</span><span class="lg"><i style="background:#EF9F27"></i>Posição de descarga</span><span class="lg"><i style="background:#85B7EB"></i>Posição de tampas</span><span class="lg"><i style="background:#AFA9EC"></i>Projeção do AMV</span><span class="lg"><i style="background:#7F77DD"></i>Travessão simples</span><span class="lg"><i style="width:2px;height:12px;background:var(--tp)"></i>Marco de via (4,25 m de entrevia)</span><br>
+<span class="lg"><i style="background:#378ADD"></i>Movimento</span><span class="lg"><i style="background:#EF9F27"></i>Descarga</span><span class="lg"><i style="background:#7F77DD"></i>Mudança de AMV</span><span class="lg"><i style="background:#888780"></i>Engate / desengate / inversão</span><span class="lg"><i style="background:#1D9E75"></i>Pré e pós-descarga</span></div>
+<div style="display:none" id="act"></div>
+<div class="hd">Etapas <span id="spos"></span></div>
+<div class="steps"><table><thead><tr><th style="width:44px">#</th><th style="width:120px">Recurso</th><th>Etapa</th><th class="num" style="width:110px">Início</th><th class="num" style="width:120px">Duração</th></tr></thead><tbody id="stb"></tbody></table></div>
+</main>
+</div>
+<script>
+let XO=145,XK=880/1370;const X=m=>30+(m+XO)*XK,YW=104,YE=148,NS='http://www.w3.org/2000/svg',WD=11;
+const VM=5/3.6,AC=0.02,TA=VM/AC,DA=VM*VM/AC;
+function mvDur(D){return D<=0?0:(D>=DA?D/VM+TA:2*Math.sqrt(D/AC))}
+const EX5=()=>mvDur(55)-mvDur(11);
+function mvPos(D,t){const T=mvDur(D);if(t<=0)return 0;if(t>=T)return D;
+ if(D>=DA){if(t<TA)return .5*AC*t*t;if(t<T-TA)return DA/2+VM*(t-TA);const r=T-t;return D-.5*AC*r*r}
+ const h=T/2;if(t<h)return .5*AC*t*t;const r=T-t;return D-.5*AC*r*r}
+function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e}
+function mk(n){let c=0;return n.map((q,i)=>{if(i)c+=q[2];return{m:q[0],l:q[1],c}})}
+function at(R,d){let i=1;while(i<R.length-1&&R[i].c<d)i++;const a=R[i-1],b=R[i],u=(d-a.c)/(b.c-a.c);return{m:a.m+u*(b.m-a.m),l:a.l+u*(b.l-a.l)}}
+const P=q=>[X(q.m),YW+q.l*(YE-YW)];
+function eq(s){if(s<=606.6)return s+55.7;if(s<=1029)return 662.3+(s-606.6)*429.7/422.4;if(s<=1094.4)return 1092+(s-1029)*66/65.4;return 1158+(s-1094.4)}
+const RT={RW:mk([[0,0],[1092,0,1092],[1158,1,66],[1900,1,742]]),
+RT2:mk([[1900,1],[1158,1,742],[1092,1,65.4],[662.3,1,422.4],[608,0,54.6],[0,0,608]]),
+RE:mk([[1900,1],[1158,1,742],[1092,1,65.4],[662.3,1,422.4],[100,1,562.3],[56,0,44.3],[0,0,56]]),
+RLE:mk([[0,0],[56,0,56],[100,1,44.3],[662.3,1,562.3],[1092,1,422.4],[1158,1,65.4],[1900,1,742]])};
+RT.RW0=mk([[0,0],[1058,0,1058],[1123.4,1,65.4],[1900,1,776.6]]);
+RT.RLA0=mk([[0,0],[56,0,56],[100,1,43.8],[601.9,1,502.45],[671.2,0,69.6],[1058,0,386.8],[1123.4,1,65.4],[1900,1,776.6]]);
+RT.RT2o=mk([[1900,1],[1123.4,1,776.6],[1058.3,1,64.2],[662.3,1,387.35],[608,0,54.6],[0,0,608]]);
+RT.REo=mk([[1900,1],[1123.4,1,776.6],[1058.3,1,64.2],[662.3,1,387.35],[100,1,562.85],[56,0,43.8],[0,0,56]]);
+RT.RLEo=mk([[0,0],[56,0,56],[100,1,43.8],[662.3,1,562.85],[1058.3,1,387.35],[1123.4,1,64.2],[1900,1,776.6]]);
+RT.RWx=mk([[-140.6,0],[1092,0,1232.6],[1158,1,66],[1900,1,742]]);
+RT.RT2x=mk([[1900,1],[1158,1,742],[1092,1,65.4],[662.3,1,422.4],[608,0,54.6],[-140.6,0,748.6]]);
+RT.REx=mk([[1900,1],[1158,1,742],[1092,1,65.4],[662.3,1,422.4],[100,1,562.3],[56,0,44.3],[-140.6,0,196.6]]);
+RT.RLEx=mk([[-140.6,0],[56,0,196.6],[100,1,44.3],[662.3,1,562.3],[1092,1,422.4],[1158,1,65.4],[1900,1,742]]);
+const LOC={R:['#D85A30',24],T:['#D4537E',10]};
+const OPC={mov:'#378ADD',unl:'#EF9F27',amv:'#7F77DD',eng:'#888780',des:'#888780',inv:'#888780',pre:'#1D9E75',pos:'#1D9E75',par:'#EF9F27'};
+const OPL={eng:'Engate',des:'Desengate',inv:'Inversão de movimento',pre:'Pré-descarga (documentação, inspeção, equipe)',pos:'Pós-descarga (teste de freio, inspeção de segurança)',par:'Descarga do 23º vagão'};
+const AMVN={E:'AMV de entrada',J:'AMV do fim',T0:'travessão simples (1:8)',T1:'travessão simples (1:10)'},AMVS={L:'linha Leste',O:'linha Oeste',R:'reto',D:'desvio',N:'normal',V:'reverso'};
+const ACT={R:'Loco',T:'Locotrator',D:'Descarga'};
+
+let DUAL=false; // descarga em 2 pontos (Alternativas 1 a 4)
+const UC=660; // ciclo de descarga por vagão: 11 min
+const vLib='Liberação do travessão simples: a cauda do bloco precisa sair da projeção do travessão simples na linha Leste (Leste 618,2 m). São 89,8 m além da posição de descarga: 23,6 m até a interseção, 54,6 m de travessão simples (1:8) e 11,6 m de singelo.';
+const vCut='Corte: o 22º vagão fica na posição de tampas, recebendo a tampa do 23º, e o 23º fica na posição de descarga. Desengate entre os dois. O 23º é descarregado enquanto a loco leva o bloco 1. O lote 1 é dividido porque 44 vagões + loco não cabem na linha Leste norte.';
+function stepsA0(){const S=[];const add=(id,a,t,d,v,ops,deps)=>S.push({id,a,t,d,v,ops,deps});
+ add('1','R','Chegada','O trem (1 locomotiva + 40 vagões) entra pela linha Oeste e avança até o último vagão parar na posição de descarga. Em seguida, pré-descarga de 30 min.','Setor sul: com a cauda no ponto de descarregamento, a cabeça do trem fica em Oeste 144,4 m, depois do marco do AMV do fim (98,6 m). Caberiam 44 vagões.',
+  [{k:'amv',a:'E',to:'O'},{k:'mov',m:{R:['RW0',1099.4,120.4],L1:['RW0',1123.4,144.4]}},{k:'pre',s:1800}],[]);
+ add('2','R','Desacoplamento','A locomotiva desacopla e segue sentido sul até o rabicho, além da projeção do AMV do fim.','',[{k:'des'},{k:'mov',m:{R:['RW0',120.4,10]}},{k:'inv'}]);
+ add('3','R','Contorno pela linha Leste','AMV do fim para desvio e travessão simples para reverso. A locomotiva passa pela Fim S, segue sentido norte pela linha Leste, cruza o travessão simples e para na linha Oeste, fora da projeção do travessão simples.','',
+  [{k:'amv',a:'J',to:'D'},{k:'amv',a:'T1',to:'V'},{k:'mov',m:{R:['RLA0',10,683.45]}},{k:'inv'}]);
+ add('4','R','Recuo e acoplamento','Travessão simples para normal. A locomotiva recua sentido sul pela linha Oeste e acopla no último vagão, que está na posição de descarga.','',
+  [{k:'amv',a:'T1',to:'N'},{k:'mov',m:{R:['RW0',682.8,584.4]}},{k:'eng'}]);
+ add('5','R','Descarga (40)','40 ciclos de 11 min. A locomotiva puxa sentido norte pela linha Oeste; a tampa do suporte vai para o último vagão.','Linha Oeste norte: ao final, a frente da locomotiva fica em Oeste 1.048,4 m, antes do marco do AMV de entrada (1.058 m).',
+  [{k:'unl',lot:'L1',i0:39,rev:true,n:40,fm:false,m:{R:['RW0',584.4,1024.4],L1:['RW0',144.4,584.4]}}]);
+ add('6','R','Pós-descarga','45 min com o trem formado: teste de freio, inspeção de segurança etc.','',[{k:'pos',s:2700}]);
+ add('7','R','Partida','O trem sai pela linha Oeste e pelo AMV de entrada até a cauda liberar a projeção do AMV. Não há mudança de AMV nem inversão: o trem já está formado, com a locomotiva na cabeça.','',
+  [{k:'mov',m:{R:['RW0',1024.4,1575],L1:['RW0',584.4,1135]}}]);
+ return S}
+function stepsN1(){const S=[];const add=(id,a,t,d,v,ops,deps)=>S.push({id,a,t,d,v,ops,deps});
+ add('1','R','Chegada','O trem entra pela linha Oeste e para com o engate entre os lotes no marco do travessão simples (Oeste 642,5). Em seguida, pré-descarga de 30 min.','Lote 2 (35 vagões = 385 m): Oeste 642,5 → Oeste 1.027,5. Fica antes do marco do AMV de entrada (Oeste 1.058). O lote 2 é limitado a 35 pela descarga: loco + 35 vagões precisam caber na linha Leste norte (etapa 21).',
+  [{k:'amv',a:'E',to:'O'},{k:'mov',m:{R:['RW0',1099.4,134.5],L1b:['RW0',1123.4,158.5],L1a:['RW0',1365.4,400.5],L2:['RW0',1607.4,642.5]}},{k:'pre',s:1800}],[]);
+ add('2','R','Corte entre os lotes','Desengate entre o lote 1 e o lote 2. O lote 2 fica imobilizado na linha Oeste norte.','',[{k:'des'}]);
+ add('3','R','Posicionamento do lote 1','A loco e o lote 1 avançam até o último vagão parar na posição de descarga. Em seguida a loco desengata.','Setor sul: do marco do AMV do fim (Oeste 98,6) ao fim da posição de descarga (Oeste 584,4) há 485,8 m. 44 × 11 = 484 m; sobra 1,8 m.',
+  [{k:'mov',m:{R:['RW0',134.5,76.4],L1b:['RW0',158.5,100.4],L1a:['RW0',400.5,342.4]}},{k:'des'}]);
+ add('4','R','Loco ao rabicho','A loco segue até o rabicho, ao lado do locotrator, fora da projeção do AMV do fim.','Rabicho útil: Oeste 0 → Oeste 44,4 (início da projeção do AMV). 10 m de folga + locotrator 10 m + loco 24 m = 44 m; sobra 0,4 m.',
+  [{k:'mov',m:{R:['RW0',76.4,20.4]}},{k:'inv'}]);
+ add('5','R','Contorno pela linha Leste','AMV do fim para desvio. A loco passa pela Fim S e segue sentido norte pela linha Leste até sair da projeção do travessão simples.','',[{k:'amv',a:'J',to:'D'},{k:'mov',m:{R:['RLEo',20.4,674.25]}},{k:'inv'}]);
+ add('6','R','Acoplamento na cauda do lote 1','Travessão simples para reverso. A loco cruza para a linha Oeste e acopla no vagão da posição de descarga.','',[{k:'amv',a:'T0',to:'V'},{k:'mov',m:{R:['RT2o',1192.55,1282.35]}},{k:'eng'}]);
+ add('7','R','Descarga do bloco 1 (22)','22 ciclos de 11 min. Os vazios seguem pelo travessão simples para a linha Leste. Por fim, a tampa é colocada no 22º e é feito o desengate entre o 22º e o 23º.',vCut,
+  [{k:'unl',lot:'L1a',i0:0,n:22,fm:false,m:{R:['RT2o',1282.35,1040.35],L1a:['RT2o',1306.35,1064.35],L1b:['RT2o',1548.35,1306.35]}},{k:'des'}]);
+ add('7p','D','Descarga do 23º vagão (em paralelo)','O 23º vagão, parado na posição de descarga, é descarregado enquanto a loco se afasta com o bloco 1.','',[{k:'par',s:UC-90,mk:['L1b',0]}],[['7',-230]]);
+ add('8','R','Bloco 1 libera o travessão simples','A loco puxa os 22 vazios até a cauda sair da projeção do travessão simples na linha Leste.',vLib+' Frente da loco em Leste 884,3.',
+  [{k:'mov',m:{R:['RT2o',1040.35,950.55],L1a:['RT2o',1064.35,974.55]}},{k:'inv'}]);
+ add('9','R','Bloco 1 para a linha Leste, junto ao travessão simples','Travessão simples para normal. A loco empurra o bloco 1 só até liberar o marco do travessão simples na linha Leste, desengata e segue para o norte.','Bloco 1: Leste 330,2 → 572,2 m, com a ponta norte no marco do travessão simples (572,2 m). Com o 1:8, o marco fica a 15,3 m da projeção do travessão simples (587,5 m): a loco para momentaneamente dentro da projeção, sem mudança do travessão, e segue para o norte na etapa seguinte.',
+  [{k:'amv',a:'T0',to:'N'},{k:'mov',m:{R:['REo',950.55,1238.65],L1a:['REo',974.55,1262.65]}},{k:'des'},{k:'inv'}]);
+ add('10','R','Loco ao norte pela linha Leste','A loco segue sentido norte até sair da projeção do travessão simples.','',[{k:'mov',m:{R:['REo',1238.65,1192.55]}},{k:'inv'}]);
+ add('11','R','Acoplamento no bloco 2','Travessão simples para reverso. A loco cruza e acopla no 23º vagão, já descarregado.','',[{k:'amv',a:'T0',to:'V'},{k:'mov',m:{R:['RT2o',1192.55,1282.35]}},{k:'eng'}]);
+ add('12','R','Descarga do bloco 2 (21 + 1)','21 ciclos de 11 min, do 24º ao 44º vagão. A tampa do suporte vai para o último vagão.','',
+  [{k:'unl',lot:'L1b',i0:1,n:21,fm:true,m:{R:['RT2o',1282.35,1040.35],L1b:['RT2o',1306.35,1064.35]}}]);
+ add('13','R','Bloco 2 libera o travessão simples','A loco puxa o bloco 2 até a cauda sair da projeção do travessão simples.',vLib,[{k:'mov',m:{R:['RT2o',1040.35,950.55],L1b:['RT2o',1064.35,974.55]}},{k:'inv'}]);
+ add('14','R','Travessão simples para normal','O travessão simples volta para normal, liberando a linha Oeste para o locotrator.','',[{k:'amv',a:'T0',to:'N'}]);
+ add('15','R','Lote 1 vazio para o fim da linha Leste','A loco empurra o bloco 2 até engatar no bloco 1 e recalca os 44 vazios juntos até o marco do AMV do fim. Em seguida desengata.','Lote 1 vazio (44 = 484 m): Leste 42,8 → 526,8 m. Limite: marco do travessão simples em Leste 572,2 m; sobram 45 m.',
+  [{k:'mov',m:{R:['REo',950.55,996.65],L1b:['REo',974.55,1020.65]}},{k:'eng'},{k:'mov',m:{R:['REo',990.35,1284],L1b:['REo',1014.35,1308],L1a:['REo',1262.65,1550]}},{k:'des'},{k:'inv'}]);
+ add('16','T','Locotrator acopla no lote 2','AMV do fim para reto. O locotrator sai do rabicho, segue pela linha Oeste e acopla na ponta sul do lote 2.','',[{k:'amv',a:'J',to:'R'},{k:'mov',m:{T:['RW0',10,632.5]}},{k:'eng'},{k:'inv'}],['14']);
+ add('17','T','Locotrator posiciona o lote 2','O locotrator puxa o lote 2 (35 vagões carregados) até o último vagão parar na posição de descarga e desengata.','Lote 2: Oeste 199,4 → Oeste 584,4. Carga puxada: 35 × 120–130 t ≈ 4.200–4.550 t.',[{k:'mov',m:{T:['RW0',632.5,189.4],L2:['RW0',642.5,199.4]}},{k:'des'}]);
+ add('18','R','Loco ao norte pela linha Leste','A loco segue sentido norte até sair da projeção do travessão simples.','',[{k:'mov',m:{R:['REo',1284,1192.55]}},{k:'inv'}],['15']);
+ add('19','R','Acoplamento no lote 2','Travessão simples para reverso. A loco cruza e acopla na cauda do lote 2.','',[{k:'amv',a:'T0',to:'V'},{k:'mov',m:{R:['RT2o',1192.55,1282.35]}},{k:'eng'}],['18','17']);
+ add('20','R','Descarga do lote 2 (35)','35 ciclos de 11 min.','',[{k:'unl',lot:'L2',i0:0,n:35,fm:false,m:{R:['RT2o',1282.35,897.35],L2:['RT2o',1306.35,921.35]}}]);
+ add('21','R','Lote 2 libera o travessão simples','A loco puxa até a cauda sair da projeção do travessão simples.','Linha Leste norte: frente da loco em Leste 1.027,3; o limite é Leste 1.029 (início da projeção do AMV de entrada, 1.039, menos 10 m de folga). Sobram 1,7 m. A linha Oeste está livre, então o marco não se aplica. Com 36 vagões, a frente passaria do limite.',
+  [{k:'mov',m:{R:['RT2o',897.35,807.55],L2:['RT2o',921.35,831.55]}},{k:'inv'}]);
+ add('22','R','Formação do trem','Travessão simples para normal. A loco empurra o lote 2 até engatar no lote 1.','Trem: 79 × 11 + 24 = 893 m, de Leste 42,8 a Leste 935,8.',[{k:'amv',a:'T0',to:'N'},{k:'mov',m:{R:['REo',807.55,899],L2:['REo',831.55,923]}},{k:'eng'}]);
+ add('23','R','Pós-descarga','45 min com o trem formado: teste de freio, inspeção de segurança etc.','',[{k:'pos',s:2700}]);
+ add('24','R','Partida','AMV de entrada para a linha Leste. O trem sai até a cauda liberar a projeção do AMV de entrada (Leste 1.069,8).','',
+  [{k:'amv',a:'E',to:'L'},{k:'inv'},{k:'mov',m:{R:['REo',899,-128],L2:['REo',923,-104],L1b:['REo',1308,281],L1a:['REo',1550,523]}}]);
+ add('25','T','Locotrator volta ao rabicho','Em paralelo com a descarga do lote 2.','',[{k:'inv'},{k:'mov',m:{T:['RW0',189.4,10]}}],['17']);
+ return S}
+function stepsA4(){const S=[];const add=(id,a,t,d,v,ops,deps)=>S.push({id,a,t,d,v,ops,deps});
+ const vLib4=vLib;
+ add('1','R','Chegada','O trem (1 loco + 104 vagões) entra pela linha Oeste e segue em frente pelo AMV do fim até o rabicho prolongado. O engate entre os lotes para no marco do travessão simples (Oeste 642,5). Em seguida, pré-descarga de 30 min. O locotrator já está na linha Leste sul.',
+  'Lote 2 (43 = 473 m): Oeste 642,5 → 1.115,5, antes da projeção do AMV de entrada (1.138,8). Lote 1 (61 = 671 m): Oeste −28,5 → 642,5. Loco: Oeste −52,5 → −28,5, dentro do rabicho prolongado.',
+  [{k:'amv',a:'E',to:'O'},{k:'mov',m:{R:['RWx',1274.6,88.1],L1b:['RWx',1298.6,112.1],L1a:['RWx',1606.6,420.1],L2b:['RWx',1969.6,783.1],L2a:['RWx',2376.6,1190.1]}},{k:'pre',s:1800}],[]);
+ add('2','R','Corte e recuo do lote 1','Desengate entre os lotes. A loco puxa o lote 1 mais 58,1 m para dentro do rabicho, até o último vagão parar na posição de descarga. A loco permanece engatada na cauda do lote 1.',
+  'Rabicho prolongado até Oeste −140,6 (185 m úteis a partir da projeção do AMV do fim). Loco em Oeste −110,6 → −86,6: folga de 30 m até o fim do rabicho (mínimo adotado: 15 m). Lote 1: Oeste −86,6 → 584,4. Esta etapa define a capacidade do lote 1.',
+  [{k:'des'},{k:'mov',m:{R:['RWx',88.1,30],L1b:['RWx',112.1,54],L1a:['RWx',420.1,362]}}]);
+ add('3','T','Locotrator ao norte pela linha Leste','O locotrator segue pela linha Leste até sair da projeção do travessão simples.','',[{k:'mov',m:{T:['RLEx',296.6,814.8]}},{k:'inv'}],['1']);
+ add('4','T','Locotrator acopla na frente do lote 1','Travessão simples para reverso. O locotrator cruza para a linha Oeste e acopla no vagão da posição de descarga.','',[{k:'amv',a:'T0',to:'V'},{k:'mov',m:{T:['RT2x',1208.2,1298]}},{k:'eng'}],['3','2']);
+ add('5','R','Descarga do bloco A (33), loco empurrando','33 ciclos de 11 min. A loco empurra o lote 1 por trás e o locotrator conduz os vazios pelo travessão simples para a linha Leste norte. Por fim, a tampa é colocada no 33º e é feito o desengate entre o 33º e o 34º.',
+  'Corte: o 33º fica na posição de tampas e o 34º na de descarga. Linha Leste norte: com o lote 2 após o marco do AMV de entrada, a frente fica limitada a Leste 1.019; cabem até 35 vagões + locotrator. Carga empurrada: 61 × 120–130 t ≈ 7.300–7.900 t.',
+  [{k:'unl',lot:'L1a',i0:0,n:33,fm:false,m:{T:['RT2x',1298,935],L1a:['RT2x',1308,945],L1b:['RT2x',1671,1308],R:['RT2x',1979,1616]}},{k:'des'}],['2','4']);
+ add('5p','D','Descarga do 34º vagão (em paralelo)','O 34º vagão, parado na posição de descarga, é descarregado enquanto o locotrator se afasta com o bloco A.','',[{k:'par',s:UC-90,mk:['L1b',0]}],[['5',-230]]);
+ add('6','T','Bloco A libera o travessão simples','O locotrator puxa os 33 vazios até a cauda sair da projeção do travessão simples.',vLib4+' Frente do locotrator em Leste 991,2 ≤ 1.019.',
+  [{k:'mov',m:{T:['RT2x',935,845.2],L1a:['RT2x',945,855.2]}},{k:'inv'}],['5']);
+ add('7','T','Bloco A para a linha Leste sul','Travessão simples para normal. O locotrator empurra os 33 vazios até a linha Leste sul, junto ao marco do travessão simples, e desengata.','Bloco A: Leste 209,1 → 572,1 (marco do travessão simples). Locotrator em Leste 572,1 → 582,1, antes da projeção do travessão simples (587,4).',
+  [{k:'amv',a:'T0',to:'N'},{k:'mov',m:{T:['REx',845.2,1254.3],L1a:['REx',855.2,1264.3]}},{k:'des'},{k:'inv'}]);
+ add('8','T','Locotrator ao norte','O locotrator segue sentido norte até sair da projeção do travessão simples.','',[{k:'mov',m:{T:['REx',1254.3,1208.2]}},{k:'inv'}]);
+ add('9','T','Locotrator acopla no bloco B','Travessão simples para reverso. O locotrator cruza e acopla no 34º vagão, já descarregado.','',[{k:'amv',a:'T0',to:'V'},{k:'mov',m:{T:['RT2x',1208.2,1298]}},{k:'eng'}],['8','5p']);
+ add('10','R','Descarga do bloco B (27 + 1), loco empurrando','27 ciclos de 11 min, do 35º ao 61º vagão. A loco empurra e o locotrator conduz. A tampa do suporte vai para o último vagão. Ao final, a loco desengata.','Ao final, a loco fica em Oeste 560,4 → 584,4, livre na linha Oeste sul.',
+  [{k:'unl',lot:'L1b',i0:1,n:27,fm:true,m:{T:['RT2x',1298,990],L1b:['RT2x',1308,1000],R:['RT2x',1616,1308]}},{k:'des'}],['9']);
+ add('11','T','Bloco B libera o travessão simples','O locotrator puxa os 28 vazios até a cauda sair da projeção do travessão simples.',vLib4+' Frente do locotrator em Leste 936,2.',
+  [{k:'mov',m:{T:['RT2x',990,900.2],L1b:['RT2x',1000,910.2]}},{k:'inv'}],['10']);
+ add('12','T','Recalque dos 61 vazios até o rabicho','Travessão simples para normal e AMV do fim para desvio. O locotrator empurra o bloco B até engatar no bloco A e recalca os 61 vazios pela Fim S até o rabicho. Em seguida desengata.',
+  'Lote 1 vazio (61 = 671 m): de Oeste −42,9 (rabicho), passando pela Fim S, até Leste 572,1. O rabicho e o trecho da Oeste junto ao AMV do fim estão livres (loco em Oeste 560,4).',
+  [{k:'amv',a:'T0',to:'N'},{k:'amv',a:'J',to:'D'},{k:'mov',m:{T:['REx',900.2,946.3],L1b:['REx',910.2,956.3]}},{k:'eng'},{k:'mov',m:{T:['REx',946.3,1254.3],L1b:['REx',956.3,1264.3],L1a:['REx',1264.3,1572.3]}},{k:'des'},{k:'inv'}]);
+ add('13','R','Loco para a linha Leste norte','Travessão simples para reverso. A loco cruza da linha Oeste para a linha Leste norte e segue sentido norte, deixando espaço para o locotrator.','',
+  [{k:'amv',a:'T0',to:'V'},{k:'mov',m:{R:['RT2x',1308,1112.4]}},{k:'inv'}],['12']);
+ add('14','T','Locotrator para a linha Oeste','Travessão simples para normal. O locotrator segue ao norte até sair da projeção do travessão simples; travessão simples para reverso, cruza para a linha Oeste e desce até liberar a projeção; travessão simples para normal; reverte e segue pela linha Oeste até acoplar na ponta sul do lote 2.','',
+  [{k:'amv',a:'T0',to:'N'},{k:'mov',m:{T:['REx',1254.3,1208.2]}},{k:'inv'},{k:'amv',a:'T0',to:'V'},{k:'mov',m:{T:['RT2x',1208.2,1296]}},{k:'inv'},{k:'amv',a:'T0',to:'N'},{k:'mov',m:{T:['RWx',727,773.1]}},{k:'eng'}],['13']);
+ add('15','T','Locotrator posiciona o lote 2','O locotrator puxa o lote 2 (43 carregados) até o último vagão parar na posição de descarga e desengata.','Lote 2: Oeste 111,4 → 584,4. Locotrator em Oeste 101,4 → 111,4, fora do marco do AMV do fim (98,8). Com 44 vagões ele pararia em 90,4, dentro do marco, ao lado dos vazios que ocupam a Fim S. Carga puxada: 43 × 120–130 t ≈ 5.200–5.600 t.',
+  [{k:'mov',m:{T:['RWx',773.1,242],L2b:['RWx',783.1,252],L2a:['RWx',1190.1,659]}},{k:'des'}]);
+ add('16','R','Acoplamento no lote 2','Travessão simples para reverso. A loco cruza e acopla na cauda do lote 2.','',[{k:'amv',a:'T0',to:'V'},{k:'mov',m:{R:['RT2x',1112.4,1284]}},{k:'eng'}],['13','15']);
+ add('17','R','Descarga do bloco C (6)','6 ciclos de 11 min. Por fim, a tampa é colocada no 6º e é feito o desengate entre o 6º e o 7º.','Corte: o 6º fica na posição de tampas e o 7º na de descarga. O bloco D (37) fica na linha Oeste.',
+  [{k:'unl',lot:'L2a',i0:0,n:6,fm:false,m:{R:['RT2x',1284,1218],L2a:['RT2x',1308,1242],L2b:['RT2x',1374,1308]}},{k:'des'}]);
+ add('17p','D','Descarga do 7º vagão do lote 2 (em paralelo)','O 7º vagão, parado na posição de descarga, é descarregado enquanto a loco se afasta com o bloco C.','',[{k:'par',s:UC-90,mk:['L2b',0]}],[['17',-230]]);
+ add('18','R','Bloco C libera o travessão simples','A loco puxa os 6 vazios até a cauda sair da projeção do travessão simples.',vLib4,[{k:'mov',m:{R:['RT2x',1218,1128.2],L2a:['RT2x',1242,1152.2]}},{k:'inv'}]);
+ add('19','R','Bloco C até os 61 vazios','Travessão simples para normal. A loco empurra o bloco C até engatar nos 61 vazios e recalca os 67 juntos até liberar o marco do travessão simples na linha Leste. Em seguida desengata.',
+  'Vazios (67 = 737 m): de Oeste −108,9 (rabicho) a Leste 572,1 (marco do travessão simples). A loco desengata momentaneamente dentro da projeção do travessão simples e segue para o norte. Folga até o fim do rabicho: 31,7 m.',
+  [{k:'amv',a:'T0',to:'N'},{k:'mov',m:{R:['REx',1128.2,1174.3],L2a:['REx',1152.2,1198.3]}},{k:'eng'},{k:'mov',m:{R:['REx',1174.3,1240.3],L2a:['REx',1198.3,1264.3],L1b:['REx',1264.3,1330.3],L1a:['REx',1572.3,1638.3]}},{k:'des'},{k:'inv'}]);
+ add('20','R','Loco ao norte pela linha Leste','A loco segue sentido norte até sair da projeção do travessão simples.','',[{k:'mov',m:{R:['REx',1240.3,1194.2]}},{k:'inv'}]);
+ add('21','R','Acoplamento no bloco D','Travessão simples para reverso. A loco cruza e acopla no 7º vagão do lote 2, já descarregado.','',[{k:'amv',a:'T0',to:'V'},{k:'mov',m:{R:['RT2x',1194.2,1284]}},{k:'eng'}],['20','17p']);
+ add('22','R','Descarga do bloco D (36 + 1)','36 ciclos de 11 min. A tampa do suporte vai para o último vagão.','',[{k:'unl',lot:'L2b',i0:1,n:36,fm:true,m:{R:['RT2x',1284,877],L2b:['RT2x',1308,901]}}]);
+ add('23','R','Bloco D libera o travessão simples','A loco puxa até a cauda sair da projeção do travessão simples.','Linha Leste norte: frente da loco em Leste 1.049,2; o limite é Leste 1.065,2 (projeção do AMV de entrada, 1.075,2, menos 10 m). A linha Oeste norte está livre.',
+  [{k:'mov',m:{R:['RT2x',877,787.2],L2b:['RT2x',901,811.2]}},{k:'inv'}]);
+ add('24','R','Formação do trem','Travessão simples para normal. A loco empurra o bloco D até engatar nos 67 vazios.','Trem: 104 × 11 + 24 = 1.168 m, de Oeste −108,9 (rabicho), passando pela Fim S, até Leste 1.003,1.',
+  [{k:'amv',a:'T0',to:'N'},{k:'mov',m:{R:['REx',787.2,833.3],L2b:['REx',811.2,857.3]}},{k:'eng'}]);
+ add('25','R','Pós-descarga','45 min com o trem formado: teste de freio, inspeção de segurança etc.','',[{k:'pos',s:2700}]);
+ add('26','R','Partida','AMV de entrada para a linha Leste. O trem sai até a cauda liberar a projeção do AMV de entrada (Leste 1.106). A cauda sai do rabicho pela Fim S.','',
+  [{k:'amv',a:'E',to:'L'},{k:'inv'},{k:'mov',m:{R:['REx',833.3,-437.6],L2b:['REx',857.3,-413.6],L2a:['REx',1264.3,-6.6],L1b:['REx',1330.3,59.4],L1a:['REx',1638.3,367.4]}}]);
+ add('27','T','Locotrator volta à linha Leste sul','Após a partida, AMV do fim para reto: o locotrator entra no rabicho. AMV do fim para desvio: sai pela Fim S para a linha Leste sul. AMV do fim volta para reto, pronto para o próximo trem.','Esta etapa é necessária antes da chegada do trem seguinte e está incluída no ciclo.',
+  [{k:'amv',a:'J',to:'R'},{k:'mov',m:{T:['RWx',242,175]}},{k:'inv'},{k:'amv',a:'J',to:'D'},{k:'mov',m:{T:['RLEx',175,296.6]}},{k:'amv',a:'J',to:'R'}],['26']);
+ return S}
+function stepsFor(alt){
+ if(alt==='A4')return stepsA4();
+ if(alt==='A0')return stepsA0();
+ if(alt==='N1')return stepsN1();
+ const A2=alt==='A2';
+ const S=[];const add=(id,a,t,d,v,ops,deps)=>S.push({id,a,t,d,v,ops,deps});
+ const lot2=A2?{L2a:['RW',1642,642.5],L2b:['RW',1730,730.5]}:{L2:['RW',1642,642.5]};
+ add('1','R','Chegada','O trem entra pela linha Oeste e para com o engate entre os lotes no marco do travessão simples (Oeste 642,5). Em seguida, pré-descarga de 30 min.',
+  A2?'Lote 2 (44 vagões = 484 m): Oeste 642,5 → Oeste 1.126,5. Passa do marco do AMV de entrada (Oeste 1.092) e fica 12,3 m antes da projeção do AMV (Oeste 1.138,8).':'Lote 2 (38 vagões = 418 m): Oeste 642,5 → Oeste 1.060,5. Fica antes do marco do AMV de entrada (Oeste 1.092). O lote 2 é limitado a 38 pela descarga: loco + 38 vagões precisam caber na linha Leste norte (etapa 21).',
+  [{k:'amv',a:'E',to:'O'},{k:'mov',m:Object.assign({R:['RW',1134,134.5],L1b:['RW',1158,158.5],L1a:['RW',1400,400.5]},lot2)},{k:'pre',s:1800}],[]);
+ add('2','R','Corte entre os lotes','Desengate entre o lote 1 e o lote 2. O lote 2 fica imobilizado na linha Oeste norte.','',[{k:'des'}]);
+ add('3','R','Posicionamento do lote 1','A loco e o lote 1 avançam até o último vagão parar na posição de descarga. Em seguida a loco desengata.','Setor sul: do marco do AMV do fim (Oeste 98,8) ao fim da posição de descarga (Oeste 584,4) há 485,6 m. 44 × 11 = 484 m; sobra 1,6 m.',
+  [{k:'mov',m:{R:['RW',134.5,76.4],L1b:['RW',158.5,100.4],L1a:['RW',400.5,342.4]}},{k:'des'}]);
+ add('4','R','Loco ao rabicho','A loco segue até o rabicho, ao lado do locotrator, fora da projeção do AMV do fim.','Rabicho útil: Oeste 0 → Oeste 44,4 (início da projeção do AMV). 10 m de folga + locotrator 10 m + loco 24 m = 44 m; sobra 0,4 m.',
+  [{k:'mov',m:{R:['RW',76.4,20.4]}},{k:'inv'}]);
+ add('5','R','Contorno pela linha Leste','AMV do fim para desvio. A loco passa pela Fim S e segue sentido norte pela linha Leste até sair da projeção do travessão simples.','',[{k:'amv',a:'J',to:'D'},{k:'mov',m:{R:['RLE',20.4,674.2]}},{k:'inv'}]);
+ add('6','R','Acoplamento na cauda do lote 1','Travessão simples para reverso. A loco cruza para a linha Oeste e acopla no vagão da posição de descarga.','',[{k:'amv',a:'T0',to:'V'},{k:'mov',m:{R:['RT2',1194.2,1284]}},{k:'eng'}]);
+ add('7','R','Descarga do bloco 1 (22)','22 ciclos de 11 min. Os vazios seguem pelo travessão simples para a linha Leste. Por fim, a tampa é colocada no 22º e é feito o desengate entre o 22º e o 23º.',vCut,
+  [{k:'unl',lot:'L1a',i0:0,n:22,fm:false,m:{R:['RT2',1284,1042],L1a:['RT2',1308,1066],L1b:['RT2',1550,1308]}},{k:'des'}]);
+ add('7p','D','Descarga do 23º vagão (em paralelo)','Oeste 23º vagão, parado na posição de descarga, é descarregado enquanto a loco se afasta com o bloco 1.','',[{k:'par',s:UC-90,mk:['L1b',0]}],[['7',-230]]);
+ add('8','R','Bloco 1 libera o travessão simples','A loco puxa os 22 vazios até a cauda sair da projeção do travessão simples na linha Leste.',vLib+(A2?' Com o lote 2 passando do marco, a loco para antes do marco da linha Leste: frente em Leste 884,2 ≤ Leste 1.019.':' Frente da loco em Leste 884,2.'),
+  [{k:'mov',m:{R:['RT2',1042,952.2],L1a:['RT2',1066,976.2]}},{k:'inv'}]);
+ add('9','R','Bloco 1 para a linha Leste, junto ao travessão simples','Travessão simples para normal. A loco empurra o bloco 1 só até liberar o marco do travessão simples na linha Leste, desengata e segue para o norte.','Bloco 1: Leste 330,1 → 572,1 m, com a ponta norte no marco do travessão simples (572,1 m). Com o 1:8, o marco fica a 15,3 m da projeção do travessão simples (587,4 m): a loco para momentaneamente dentro da projeção, sem mudança do travessão, e segue para o norte na etapa seguinte.',
+  [{k:'amv',a:'T0',to:'N'},{k:'mov',m:{R:['RE',952.2,1240.3],L1a:['RE',976.2,1264.3]}},{k:'des'},{k:'inv'}]);
+ add('10','R','Loco ao norte pela linha Leste','A loco segue sentido norte até sair da projeção do travessão simples.','',[{k:'mov',m:{R:['RE',1240.3,1194.2]}},{k:'inv'}]);
+ add('11','R','Acoplamento no bloco 2','Travessão simples para reverso. A loco cruza e acopla no 23º vagão, já descarregado.','',[{k:'amv',a:'T0',to:'V'},{k:'mov',m:{R:['RT2',1194.2,1284]}},{k:'eng'}]);
+ add('12','R','Descarga do bloco 2 (21 + 1)','21 ciclos de 11 min, do 24º ao 44º vagão. A tampa do suporte vai para o último vagão.','',
+  [{k:'unl',lot:'L1b',i0:1,n:21,fm:true,m:{R:['RT2',1284,1042],L1b:['RT2',1308,1066]}}]);
+ add('13','R','Bloco 2 libera o travessão simples','A loco puxa o bloco 2 até a cauda sair da projeção do travessão simples.',vLib,[{k:'mov',m:{R:['RT2',1042,952.2],L1b:['RT2',1066,976.2]}},{k:'inv'}]);
+ add('14','R','Travessão simples para normal','O travessão simples volta para normal, liberando a linha Oeste para o locotrator.','',[{k:'amv',a:'T0',to:'N'}]);
+ add('15','R','Lote 1 vazio para o fim da linha Leste','A loco empurra o bloco 2 até engatar no bloco 1 e recalca os 44 vazios juntos até o marco do AMV do fim. Em seguida desengata.','Lote 1 vazio (44 = 484 m): Leste 43 → 527 m. Limite: marco do travessão simples em Leste 572,1 m; sobram 45 m.',
+  [{k:'mov',m:{R:['RE',952.2,998.3],L1b:['RE',976.2,1022.3]}},{k:'eng'},{k:'mov',m:{R:['RE',992,1285.4],L1b:['RE',1016,1309.4],L1a:['RE',1264.3,1551.4]}},{k:'des'},{k:'inv'}]);
+ if(!A2){
+ add('16','T','Locotrator acopla no lote 2','AMV do fim para reto. O locotrator sai do rabicho, segue pela linha Oeste e acopla na ponta sul do lote 2.','',[{k:'amv',a:'J',to:'R'},{k:'mov',m:{T:['RW',10,632.5]}},{k:'eng'},{k:'inv'}],['14']);
+ add('17','T','Locotrator posiciona o lote 2','O locotrator puxa o lote 2 (38 vagões carregados) até o último vagão parar na posição de descarga e desengata.','Lote 2: Oeste 166,4 → Oeste 584,4. Carga puxada: 38 × 120–130 t ≈ 4.600–4.900 t.',[{k:'mov',m:{T:['RW',632.5,156.4],L2:['RW',642.5,166.4]}},{k:'des'}]);
+ add('18','R','Loco ao norte pela linha Leste','A loco segue sentido norte até sair da projeção do travessão simples.','',[{k:'mov',m:{R:['RE',1285.4,1194.2]}},{k:'inv'}],['15']);
+ add('19','R','Acoplamento no lote 2','Travessão simples para reverso. A loco cruza e acopla na cauda do lote 2.','',[{k:'amv',a:'T0',to:'V'},{k:'mov',m:{R:['RT2',1194.2,1284]}},{k:'eng'}],['18','17']);
+ add('20','R','Descarga do lote 2 (38)','38 ciclos de 11 min.','',[{k:'unl',lot:'L2',i0:0,n:38,fm:false,m:{R:['RT2',1284,866],L2:['RT2',1308,890]}}]);
+ add('21','R','Lote 2 libera o travessão simples','A loco puxa até a cauda sair da projeção do travessão simples.','Linha Leste norte: frente da loco em Leste 1.060,2; o limite é Leste 1.065,2 (início da projeção do AMV de entrada, 1.075,2, menos 10 m de folga). Sobram 5 m. Com 39 vagões, a frente passaria do limite.',
+  [{k:'mov',m:{R:['RT2',866,776.2],L2:['RT2',890,800.2]}},{k:'inv'}]);
+ add('22','R','Formação do trem','Travessão simples para normal. A loco empurra o lote 2 até engatar no lote 1.','Trem: 82 × 11 + 24 = 926 m, de Leste 43 a Leste 969.',[{k:'amv',a:'T0',to:'N'},{k:'mov',m:{R:['RE',776.2,867.4],L2:['RE',800.2,891.4]}},{k:'eng'}]);
+ add('23','R','Pós-descarga','45 min com o trem formado: teste de freio, inspeção de segurança etc.','',[{k:'pos',s:2700}]);
+ add('24','R','Partida','AMV de entrada para a linha Leste. O trem sai até a cauda liberar a projeção do AMV de entrada (Leste 1.106).','',
+  [{k:'amv',a:'E',to:'L'},{k:'inv'},{k:'mov',m:{R:['RE',867.4,-195.6],L2:['RE',891.4,-171.6],L1b:['RE',1309.4,246.4],L1a:['RE',1551.4,488.4]}}]);
+ add('25','T','Locotrator volta ao rabicho','Em paralelo com a descarga do lote 2.','',[{k:'inv'},{k:'mov',m:{T:['RW',156.4,10]}}],['17']);
+ }else{
+ add('16','T','Locotrator acopla no lote 2','AMV do fim para reto. O locotrator sai do rabicho, segue pela linha Oeste e acopla na ponta sul do lote 2.','',[{k:'amv',a:'J',to:'R'},{k:'mov',m:{T:['RW',10,632.5]}},{k:'eng'}],['14']);
+ add('17','T','Corte do bloco 3 (8)','Desengate entre o 8º e o 9º vagão do lote 2.','',[{k:'des'},{k:'inv'}]);
+ add('18','T','Locotrator posiciona o bloco 3','O locotrator puxa os 8 vagões até o último parar na posição de descarga e desengata.','O locotrator fica em Oeste 486, fora do AMV do fim, que será ocupado pelos vazios na etapa 25.',[{k:'mov',m:{T:['RW',632.5,486.4],L2a:['RW',642.5,496.4]}},{k:'des'}]);
+ add('19','R','Loco ao norte pela linha Leste','A loco segue sentido norte até sair da projeção do travessão simples.','',[{k:'mov',m:{R:['RE',1285.4,1194.2]}},{k:'inv'}],['15']);
+ add('20','R','Acoplamento no bloco 3','Travessão simples para reverso. A loco cruza e acopla na cauda do bloco 3.','',[{k:'amv',a:'T0',to:'V'},{k:'mov',m:{R:['RT2',1194.2,1284]}},{k:'eng'}],['19','18']);
+ add('21','R','Descarga do bloco 3 (8)','8 ciclos de 11 min.','',[{k:'unl',lot:'L2a',i0:0,n:8,fm:false,m:{R:['RT2',1284,1196],L2a:['RT2',1308,1220]}}]);
+ add('22','R','Bloco 3 libera o travessão simples','A loco puxa até a cauda sair da projeção do travessão simples.',vLib,[{k:'mov',m:{R:['RT2',1196,1106.2],L2a:['RT2',1220,1130.2]}},{k:'inv'}]);
+ add('23','R','Travessão simples para normal','O travessão simples volta para normal, liberando a linha Oeste para o locotrator.','',[{k:'amv',a:'T0',to:'N'}]);
+ add('24','R','Bloco 3 engata no lote 1','AMV do fim para desvio. A loco empurra o bloco 3 até engatar no lote 1 vazio.','',[{k:'amv',a:'J',to:'D'},{k:'mov',m:{R:['RE',1106.2,1197.4],L2a:['RE',1130.2,1221.4]}},{k:'eng'}]);
+ add('25','R','Recalque dos 52 vazios','A loco recua os 52 vazios 42,9 m, entrando na projeção do AMV do fim, até liberar o marco do travessão simples. Em seguida desengata.','52 × 11 = 572 m: de Leste 0,1 (dentro da projeção do AMV do fim, praticamente na interseção) a Leste 572,1 (marco do travessão simples). O rabicho fica livre.',
+  [{k:'mov',m:{R:['RE',1197.4,1240.3],L2a:['RE',1221.4,1264.3],L1b:['RE',1309.4,1352.3],L1a:['RE',1551.4,1594.3]}},{k:'des'},{k:'inv'}]);
+ add('26','T','Locotrator acopla no bloco 4','O locotrator segue pela linha Oeste e acopla nos 36 vagões restantes.','',[{k:'inv'},{k:'mov',m:{T:['RW',486.4,720.5]}},{k:'eng'},{k:'inv'}],['22','23']);
+ add('27','T','Locotrator posiciona o bloco 4','O locotrator puxa os 36 vagões até o último parar na posição de descarga e desengata.','Bloco 4: Oeste 188,4 → Oeste 584,4. Carga puxada: 36 × 120–130 t ≈ 4.300–4.700 t. A linha Oeste ao norte fica livre.',[{k:'mov',m:{T:['RW',720.5,178.4],L2b:['RW',730.5,188.4]}},{k:'des'}]);
+ add('28','R','Loco ao norte pela linha Leste','A loco segue sentido norte até sair da projeção do travessão simples.','',[{k:'mov',m:{R:['RE',1240.3,1194.2]}},{k:'inv'}],['25']);
+ add('29','R','Acoplamento no bloco 4','Travessão simples para reverso. A loco cruza e acopla na cauda do bloco 4.','',[{k:'amv',a:'T0',to:'V'},{k:'mov',m:{R:['RT2',1194.2,1284]}},{k:'eng'}],['28','27']);
+ add('30','R','Descarga do bloco 4 (36)','36 ciclos de 11 min.','',[{k:'unl',lot:'L2b',i0:0,n:36,fm:false,m:{R:['RT2',1284,888],L2b:['RT2',1308,912]}}]);
+ add('31','R','Bloco 4 libera o travessão simples','A loco puxa até a cauda sair da projeção do travessão simples.','Linha Leste norte: frente da loco em Leste 1.038,2; o limite é Leste 1.065,2 (início da projeção do AMV de entrada menos 10 m). A linha Oeste já está livre.',
+  [{k:'mov',m:{R:['RT2',888,798.2],L2b:['RT2',912,822.2]}},{k:'inv'}]);
+ add('32','R','Formação do trem','Travessão simples para normal. A loco empurra o bloco 4 até engatar nos 52 vazios.','Trem: 88 × 11 + 24 = 992 m, de Leste 0,1 a Leste 992,1.',[{k:'amv',a:'T0',to:'N'},{k:'mov',m:{R:['RE',798.2,844.3],L2b:['RE',822.2,868.3]}},{k:'eng'}]);
+ add('33','R','Pós-descarga','45 min com o trem formado: teste de freio, inspeção de segurança etc.','',[{k:'pos',s:2700}]);
+ add('34','R','Partida','AMV de entrada para a linha Leste. O trem sai até a cauda liberar a projeção do AMV de entrada (Leste 1.106).','O locotrator volta ao rabicho depois da partida, porque o AMV do fim está ocupado pelos vazios até a saída do trem.',
+  [{k:'amv',a:'E',to:'L'},{k:'inv'},{k:'mov',m:{R:['RE',844.3,-261.6],L2b:['RE',868.3,-237.6],L2a:['RE',1264.3,158.4],L1b:['RE',1352.3,246.4],L1a:['RE',1594.3,488.4]}}]);
+ }
+ return S}
+const INIT={R:['RW',1134],T:['RW',10],L1b:['RW',1158],L1a:['RW',1400],L2:['RW',1642],L2a:['RW',1642],L2b:['RW',1730]};
+const INIT0={R:['RW0',1099.4],L1:['RW0',1123.4]};
+const INIT4={R:['RWx',1274.6],T:['RLEx',296.6],L1b:['RWx',1298.6],L1a:['RWx',1606.6],L2b:['RWx',1969.6],L2a:['RWx',2376.6]};
+const INITN1={R:['RW0',1099.4],T:['RW0',10],L1b:['RW0',1123.4],L1a:['RW0',1365.4],L2:['RW0',1607.4]};
+const ALT={A0:{h:'Operação atual · 40 vagões',s:'Lote único, sem alteração de layout',lots:{L1:40}},
+           N1:{h:'Alternativa 1 · 79 vagões',s:'Inversão de travessão',lots:{L1a:22,L1b:22,L2:35}},
+           A1:{h:'Alternativa 2 · 82 vagões',s:'Inversão de travessão e ajuste de vias (norte)',lots:{L1a:22,L1b:22,L2:38}},
+           A2:{h:'Alternativa 3 · 88 vagões',s:'Inversão de travessão e ajuste de vias (norte)',lots:{L1a:22,L1b:22,L2a:8,L2b:36}},
+           A4:{h:'Alternativa 4 · 104 vagões',s:'Inversão de travessão e ajuste de vias (norte/sul)',lots:{L1a:33,L1b:28,L2a:6,L2b:37}}};
+function schedule(alt){
+ const steps=stepsFor(alt),amv={E:'L',J:'R',T0:'N',T1:'N'},end={},segs={},marks=[],ops=[];const lastByA={};
+ for(const st of steps){
+  let deps=st.deps;if(!deps){deps=lastByA[st.a]?[lastByA[st.a]]:[]}
+  let t=0;for(const d of deps){const id=Array.isArray(d)?d[0]:d,off=Array.isArray(d)?d[1]:0;t=Math.max(t,end[id]+off)}
+  st.t0=t;st.ops2=[];
+  for(const op of st.ops){let dur=0,o={k:op.k,t0:t,a:st.a,st:st.id};
+   if(op.k==='amv'){if(amv[op.a]===op.to)continue;amv[op.a]=op.to;dur=90;o.l='Mudança do '+AMVN[op.a]+' para '+AMVS[op.to]}
+   else if(op.k==='eng')dur=60;else if(op.k==='des')dur=50;else if(op.k==='inv')dur=30;
+   else if(op.k==='pre'||op.k==='pos')dur=op.s;
+   else if(op.k==='par'){dur=op.s;marks.push({lot:op.mk[0],i:op.mk[1],t:t+dur});o.a='D'}
+   else if(op.k==='mov'){let D=0;for(const k in op.m)D=Math.max(D,Math.abs(op.m[k][2]-op.m[k][1]));dur=mvDur(D);
+     for(const k in op.m){(segs[k]=segs[k]||[]).push({t0:t,r:op.m[k][0],p0:op.m[k][1],p1:op.m[k][2]})}o.l='Movimento ('+Math.round(D)+' m)';o.D=D}
+   else if(op.k==='unl'){const mv=op.fm?op.n+1:op.n,ix=q=>op.rev?op.i0-q:op.i0+q;let MV=[];
+     if(!(DUAL&&alt!=='A0')){for(let k=0;k<op.n;k++){if(k>0||op.fm)MV.push({t:t+k*UC,d:1});marks.push({lot:op.lot,i:ix(k),t:t+(k+1)*UC})}MV.push({t:t+op.n*UC,d:1});
+      dur=op.n*UC+270;o.l='Descarga: '+op.n+' vagões × 11 min + 4,5 min de tampa final'}
+     else{let tc=t,moved=0,cyc=0,pul=0;if(op.fm){MV.push({t:tc,d:1});moved=1}
+      for(let g=0;;g++){const b0=8*g;for(let c=0;c<4;c++){const a=b0+c,b=b0+4+c;if(a>=op.n&&b>=op.n)break;if(c>0){MV.push({t:tc,d:1});moved++}
+        if(a<op.n)marks.push({lot:op.lot,i:ix(a),t:tc+UC});if(b<op.n)marks.push({lot:op.lot,i:ix(b),t:tc+UC});tc+=UC;cyc++}
+       if(b0+8>=op.n)break;MV.push({t:tc,d:5});moved+=5;tc+=EX5();pul++}
+      if(mv-moved>0)MV.push({t:tc,d:mv-moved});
+      dur=tc-t+270;o.l='Descarga em 2 pontos: '+op.n+' vagões em '+cyc+' ciclos de 11 min, '+pul+' puxada(s) de 5 posições + 4,5 min de tampa final'}
+     for(const ob in op.m){const m=op.m[ob],sg=Math.sign(m[2]-m[1]);let acc=0;MV.forEach(v=>{(segs[ob]=segs[ob]||[]).push({t0:v.t,r:m[0],p0:m[1]+sg*11*acc,p1:m[1]+sg*11*(acc+v.d)});acc+=v.d})}
+     o.n=op.n}
+   o.t1=t+dur;o.l=o.l||OPL[op.k];st.ops2.push(o);ops.push(o);if(op.k==='unl')ops.push(Object.assign({},o,{a:'D'}));t+=dur}
+  st.t1=t;end[st.id]=t;lastByA[st.a]=st.id}
+ let T=0;steps.forEach(s=>T=Math.max(T,s.t1));
+ for(const k in segs)segs[k].sort((a,b)=>a.t0-b.t0);
+ return{steps,segs,marks,ops,T,alt}}
+function stateAt(sc,t){const s={},I=({A0:INIT0,N1:INITN1,A4:INIT4})[sc.alt]||INIT;for(const k in I){const sg=sc.segs[k];if(!sg)continue;let r=I[k][0],p=I[k][1];
+ for(const g of sg){if(g.t0>t)break;const D=Math.abs(g.p1-g.p0),dt=t-g.t0,dur=mvDur(D);r=g.r;
+  if(dt>=dur)p=g.p1;else p=g.p0+Math.sign(g.p1-g.p0)*mvPos(D,dt)}s[k]={r,p,e:new Set()}}
+ for(const m of sc.marks)if(m.t<=t&&s[m.lot])s[m.lot].e.add(m.i);return s}
+
+const amvG=document.getElementById('amv'),trk=document.getElementById('trk'),lbl=document.getElementById('lbl'),veh=document.getElementById('veh'),pos=document.getElementById('pos'),dim=document.getElementById('dim');
+function PL(p,s,g){el('polyline',Object.assign({points:p.map(q=>X(q[0])+','+(YW+q[1]*(YE-YW))).join(' '),fill:'none','stroke-linecap':'butt',stroke:'var(--ts)','stroke-width':2},s||{}),g||trk)}
+function tx(g,x,y,s,a,st){const t=el('text',{x,y,class:'ts','text-anchor':a||'start'},g);t.textContent=s;if(st)t.setAttribute('style',st);return t}
+const AM={stroke:'#AFA9EC','stroke-width':13,opacity:.55},AM2={stroke:'#AFA9EC','stroke-width':13,opacity:.22};
+function infraNew(){[[[44.4,0],[75.2,0]],[[56,0],[75.07,.433]],[[596.4,0],[627.2,0]],[[608,0],[627.1,.352]],[[643.1,1],[674.1,1]],[[662.3,1],[643.2,.648]],[[1138.9,.711],[1158,1]],[[1138.6,1],[1169.6,1]]].forEach(p=>PL(p,AM,amvG));
+
+PL([[0,0],[1092,0],[1158,1],[1225,1]]);PL([[100,1],[1158,1]]);PL([[56,0],[100,1]]);PL([[608,0],[662.3,1]],{stroke:'#7F77DD','stroke-width':2.5});
+el('line',{x1:X(0),y1:YW-7,x2:X(0),y2:YW+7,stroke:'var(--ts)','stroke-width':3},trk);
+[[1092,0],[1092,1],[98.8,0],[98.7,1],[642.5,0],[627.8,1]].forEach(q=>el('line',{x1:X(q[0]),y1:(q[1]?YE:YW)-6,x2:X(q[0]),y2:(q[1]?YE:YW)+6,stroke:'var(--tp)','stroke-width':1.2},trk));
+el('rect',{x:X(573.9),width:X(583.9)-X(573.9),y:YW-9,height:18,fill:'#EF9F27',opacity:.5,rx:1},pos);el('rect',{x:X(584.9),width:X(594.9)-X(584.9),y:YW-9,height:18,fill:'#85B7EB',opacity:.6,rx:1},pos);
+tx(lbl,X(900),YW-12,'Linha Oeste');tx(lbl,X(250),YE+18,'Linha Leste');tx(lbl,X(636),YE+18,'Travessão simples (1:8)','middle');
+tx(lbl,X(565),YW-12,'Ponto de Descarregamento','end');tx(lbl,890,16,'Norte →','end');}
+function infraOld(){[[[44.4,0],[75.2,0]],[[56,0],[75.3,.438]],[[652.1,0],[682.8,0]],[[671.2,0],[652.1,.276]],[[590.3,1],[621.5,1]],[[601.9,1],[621.0,.724]],[[1104.3,.708],[1123.4,1]],[[1104.3,1],[1135,1]]].forEach(p=>PL(p,AM,amvG));
+PL([[0,0],[1058,0],[1123.4,1],[1225,1]]);PL([[100,1],[1123.4,1]]);PL([[56,0],[100,1]]);PL([[601.9,1],[671.2,0]],{stroke:'#7F77DD','stroke-width':2.5});
+el('line',{x1:X(0),y1:YW-7,x2:X(0),y2:YW+7,stroke:'var(--ts)','stroke-width':3},trk);
+[[1058,0],[1058.3,1],[98.6,0],[98.4,1],[628.7,0],[644.4,1]].forEach(q=>el('line',{x1:X(q[0]),y1:(q[1]?YE:YW)-6,x2:X(q[0]),y2:(q[1]?YE:YW)+6,stroke:'var(--tp)','stroke-width':1.2},trk));
+el('rect',{x:X(573.9),width:X(583.9)-X(573.9),y:YW-9,height:18,fill:'#EF9F27',opacity:.5,rx:1},pos);el('rect',{x:X(584.9),width:X(594.9)-X(584.9),y:YW-9,height:18,fill:'#85B7EB',opacity:.6,rx:1},pos);
+tx(lbl,X(900),YW-12,'Linha Oeste');tx(lbl,X(250),YE+18,'Linha Leste');tx(lbl,X(636),YE+18,'Travessão simples (1:10)','middle');
+tx(lbl,X(565),YW-12,'Ponto de Descarregamento','end');tx(lbl,890,16,'Norte →','end');}
+function infraOldT0(){[[[44.4,0],[75.2,0]],[[56,0],[75.3,.438]],[[596.4,0],[627.2,0]],[[608,0],[627.1,.352]],[[643.1,1],[674.1,1]],[[662.3,1],[643.2,.648]],[[1104.3,.708],[1123.4,1]],[[1104.3,1],[1135,1]]].forEach(p=>PL(p,AM,amvG));
+PL([[0,0],[1058,0],[1123.4,1],[1225,1]]);PL([[100,1],[1123.4,1]]);PL([[56,0],[100,1]]);PL([[608,0],[662.3,1]],{stroke:'#7F77DD','stroke-width':2.5});
+el('line',{x1:X(0),y1:YW-7,x2:X(0),y2:YW+7,stroke:'var(--ts)','stroke-width':3},trk);
+[[1058,0],[1058.3,1],[98.6,0],[98.4,1],[642.5,0],[627.8,1]].forEach(q=>el('line',{x1:X(q[0]),y1:(q[1]?YE:YW)-6,x2:X(q[0]),y2:(q[1]?YE:YW)+6,stroke:'var(--tp)','stroke-width':1.2},trk));
+el('rect',{x:X(573.9),width:X(583.9)-X(573.9),y:YW-9,height:18,fill:'#EF9F27',opacity:.5,rx:1},pos);el('rect',{x:X(584.9),width:X(594.9)-X(584.9),y:YW-9,height:18,fill:'#85B7EB',opacity:.6,rx:1},pos);
+tx(lbl,X(900),YW-12,'Linha Oeste');tx(lbl,X(250),YE+18,'Linha Leste');tx(lbl,X(636),YE+18,'Travessão simples (1:8)','middle');
+tx(lbl,X(565),YW-12,'Ponto de Descarregamento','end');tx(lbl,890,16,'Norte →','end');}
+function infraNew4(){[[[44.4,0],[75.2,0]],[[56,0],[75.07,.433]],[[596.4,0],[627.2,0]],[[608,0],[627.1,.352]],[[643.1,1],[674.1,1]],[[662.3,1],[643.2,.648]],[[1138.9,.711],[1158,1]],[[1138.6,1],[1169.6,1]]].forEach(p=>PL(p,AM,amvG));
+PL([[-140.6,0],[1092,0],[1158,1],[1225,1]]);PL([[100,1],[1158,1]]);PL([[56,0],[100,1]]);PL([[608,0],[662.3,1]],{stroke:'#7F77DD','stroke-width':2.5});
+PL([[-140.6,0],[0,0]],{stroke:'#1D9E75','stroke-width':2,'stroke-dasharray':'6 3'});
+el('line',{x1:X(-140.6),y1:YW-7,x2:X(-140.6),y2:YW+7,stroke:'var(--ts)','stroke-width':3},trk);el('line',{x1:X(0),y1:YW-5,x2:X(0),y2:YW+5,stroke:'var(--ts)','stroke-width':1,'stroke-dasharray':'2 2'},trk);
+[[1092,0],[1092,1],[98.8,0],[98.7,1],[642.5,0],[627.8,1]].forEach(q=>el('line',{x1:X(q[0]),y1:(q[1]?YE:YW)-6,x2:X(q[0]),y2:(q[1]?YE:YW)+6,stroke:'var(--tp)','stroke-width':1.2},trk));
+el('rect',{x:X(573.9),width:X(583.9)-X(573.9),y:YW-9,height:18,fill:'#EF9F27',opacity:.5,rx:1},pos);el('rect',{x:X(584.9),width:X(594.9)-X(584.9),y:YW-9,height:18,fill:'#85B7EB',opacity:.6,rx:1},pos);
+tx(lbl,X(-70),YW-12,'Rabicho prolongado','middle');tx(lbl,X(900),YW-12,'Linha Oeste');tx(lbl,X(250),YE+18,'Linha Leste');tx(lbl,X(636),YE+18,'Travessão simples (1:8)','middle');
+tx(lbl,X(565),YW-12,'Ponto de Descarregamento','end');tx(lbl,890,16,'Norte →','end');}
+function infra(k){[amvG,trk,pos,lbl].forEach(g=>g.innerHTML='');(k==='A0'?infraOld:(k==='N1'?infraOldT0:(k==='A4'?infraNew4:infraNew)))();
+ if(DUAL&&k!=='A0'){el('rect',{x:X(529.4),width:X(595.4)-X(529.4),y:YW-13,height:26,fill:'none',stroke:'var(--ts)','stroke-width':.8,'stroke-dasharray':'3 2',rx:2},pos);
+  el('rect',{x:X(529.9),width:X(539.9)-X(529.9),y:YW-9,height:18,fill:'#EF9F27',opacity:.5,rx:1},pos);el('rect',{x:X(540.9),width:X(550.9)-X(540.9),y:YW-9,height:18,fill:'#85B7EB',opacity:.6,rx:1},pos)}}
+function dm(a,b,y,t1,t2,below,anc,xm0){const x1=X(a),x2=X(b);el('line',{x1,y1:y,x2,y2:y,stroke:'var(--ts)','stroke-width':.7},dim);[x1,x2].forEach(x=>el('line',{x1:x,y1:y-4,x2:x,y2:y+4,stroke:'var(--ts)','stroke-width':.7},dim));
+ const xm=xm0!=null?xm0:(anc==='start'?x1-6:(x1+x2)/2);tx(dim,xm,below?y+14:y-6,t1,anc||'middle','fill:var(--tp)');if(t2)tx(dim,xm,below?y+28:y+16,t2,anc||'middle')}
+const DIMS={A1:{o:[642.5,1082,'Capac. para 40 vag. (44 ocup. marco)','(desconsiderando locomotiva)'],ls:['Capac. para 48 vag.','(desconsiderando locomotiva)'],ln2:'(desconsiderando locomotiva)'},
+            A2:null};DIMS.A2=DIMS.A1;DIMS.A4=DIMS.A1;
+function dims(k){dim.innerHTML='';if(k==='A0'){dm(0,44.4,46,'45 m','');dm(98.6,584.4,46,'Capac. para 48 vag.','(desconsiderando locomotiva)',false);dm(584.4,1058,46,'Capac. para 48 vag.','(desconsiderando locomotiva)');dm(100,1058.3,YE+30,'Usada apenas para o contorno da locomotiva','',true);return}
+ if(k==='N1'){dm(0,44.4,46,'45 m','');dm(98.6,584.4,46,'Capac. para 44 vag.','(desconsiderando locomotiva)',false);dm(642.5,1048,46,'Capac. para 36 vag. (41 ocup. marco)','(desconsiderando locomotiva)');dm(98.4,627.8,YE+30,'Capac. para 48 vag.','(desconsiderando locomotiva)',true);dm(674.2,1093.8,YE+30,'Capac. para 33 vag. (37 ocup. marco)','(desconsiderando locomotiva)',true);return}const D=DIMS[k];
+ if(k==='A4')dm(-140.6,44.4,46,'Capac. para 16 vag.','(185 m)');else dm(0,44.4,46,'45 m','');
+ dm(98.8,584.4,46,'Capac. para 44 vag.','(desconsiderando locomotiva)',false);
+ dm(D.o[0],D.o[1],46,D.o[2],D.o[3]);
+ dm(98.7,627.8,YE+30,D.ls[0],D.ls[1],true);dm(674.1,eq(1065.2),YE+30,'Capac. para 37 vag. (41 ocup. marco)',D.ln2,true);
+ }
+function bar(r,a,b,col,w){const R=RT[r],p=[at(R,a),at(R,(a+b)/2),at(R,b)].map(P);el('polyline',{points:p.map(q=>q.join(',')).join(' '),stroke:col,'stroke-width':w,fill:'none'},veh)}
+let ak='A1',sc=null,t=0,run=false,last=null;const SC={};
+function draw(){const s=stateAt(sc,t);veh.innerHTML='';const lots=ALT[ak].lots;const info=[];
+ for(const lt in lots){const o=s[lt];if(!o)continue;const N=lots[lt],R=RT[o.r];
+  for(let i=0;i<N;i++){const a=o.p+i*WD;bar(o.r,a+0.6,a+10.4,o.e.has(i)?'#1D9E75':'#888780',8)}
+  const A=at(R,o.p),B=at(R,o.p+N*WD),cs=[];for(let i=0;i<N;i++)cs.push(at(R,o.p+i*WD+5.5));info.push({lt,N,e:o.e.size,A,B,cs})}
+ const par=info.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i])),dd=(u,v)=>Math.hypot(u.m-v.m,(u.l-v.l)*7);
+ for(let i=0;i<info.length;i++)for(let j=i+1;j<info.length;j++){const a=info[i],b=info[j];if(Math.min(dd(a.A,b.B),dd(a.B,b.A),dd(a.A,b.A),dd(a.B,b.B))<1.5)par[f(i)]=f(j)}
+ const G={};info.forEach((x,i)=>{(G[f(i)]=G[f(i)]||[]).push(x)});
+ for(const g in G){const L=G[g];let N=0,E=0,cs=[];L.forEach(x=>{N+=x.N;E+=x.e;cs=cs.concat(x.cs)});cs.sort((a,b)=>a.m-b.m);const c=cs[Math.floor(cs.length/2)],pp=P(c),up=c.l<.5;
+  if(c.m>1225)continue;tx(veh,Math.min(Math.max(pp[0],40),880),up?YW+21:YE-10,(E===N?N+(N>1?' vazios':' vazio'):E?N+' vagões ('+E+(E>1?' vazios)':' vazio)'):N+' vagões'),'middle',E===N?'fill:var(--ok);font-weight:500':'fill:var(--tp);font-weight:500')}
+ for(const lc in LOC){const o=s[lc];if(o)bar(o.r,o.p+.5,o.p+LOC[lc][1]-.5,LOC[lc][0],11)}
+ let n=0;for(const lt in lots)if(s[lt])n+=s[lt].e.size;return n}
+const fmt=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h+':'+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0')};
+const fmtd=s=>{s=Math.round(s);if(s<3600)return Math.floor(s/60)+' min '+String(s%60).padStart(2,'0')+' s';return Math.floor(s/3600)+' h '+String(Math.floor(s%3600/60)).padStart(2,'0')+' min'};
+function gantt(){const g=document.getElementById('gantt');g.innerHTML='';const x0=78,w=830,rows={R:4,T:24,D:44};const sx=v=>x0+v/sc.T*w;
+ for(const r in rows)tx(g,8,rows[r]+11.5,ACT[r]);
+ for(let h=0;h<=sc.T/3600;h++){const x=sx(h*3600);el('line',{x1:x,y1:0,x2:x,y2:64,stroke:'var(--bd)','stroke-width':1},g);tx(g,x,76,h+'h','middle')}
+ sc.ops.forEach(o=>{const y=rows[o.a];if(y==null)return;const r=el('rect',{x:sx(o.t0),y,width:Math.max(.8,sx(o.t1)-sx(o.t0)),height:16,fill:OPC[o.k],opacity:.9},g);r.style.cursor='pointer';r.addEventListener('click',()=>{t=o.t0;upd()});
+  const ti=document.createElementNS(NS,'title');ti.textContent=o.l+' · '+fmt(o.t0)+' → '+fmt(o.t1);r.appendChild(ti)});
+ el('line',{id:'cur',x1:sx(0),y1:0,x2:sx(0),y2:66,stroke:'var(--tp)','stroke-width':1.5},g);
+ g.addEventListener('click',e=>{const b=g.getBoundingClientRect(),vx=(e.clientX-b.left)/b.width*920;if(vx>=x0&&vx<=x0+w&&e.target.tagName!=='rect'){t=(vx-x0)/w*sc.T;upd()}})}
+function cyc(sc,k){const unl=sc.ops.filter(o=>o.k==='unl'&&o.a==='R');const f=unl[0].t0,l=unl[unl.length-1].t1;
+ const D=sc.ops.filter(o=>o.a==='D').sort((a,b)=>a.t0-b.t0);let busy=0,ce=f;D.forEach(o=>{const a=Math.max(o.t0,ce),b=Math.max(o.t1,ce);busy+=b-a;ce=Math.max(ce,o.t1)});
+ const CH=sc.ops.filter(o=>o.k==='pre'||o.k==='pos').reduce((a,o)=>a+o.t1-o.t0,0);const N=Object.values(ALT[k].lots).reduce((a,b)=>a+b,0);
+ return {busy,CH,MAN:sc.T-CH-busy,T:sc.T,TV:tVBM(sc),N}}
+function mets(){const unl=sc.ops.filter(o=>o.k==='unl'&&o.a==='R');const U=unl.reduce((a,o)=>a+o.t1-o.t0,0);const f=unl[0].t0,l=unl[unl.length-1].t1;
+ const D=sc.ops.filter(o=>o.a==='D').sort((a,b)=>a.t0-b.t0);let busy=0,ce=f;D.forEach(o=>{const a=Math.max(o.t0,ce),b=Math.max(o.t1,ce);busy+=b-a;ce=Math.max(ce,o.t1)});
+ const N=Object.values(ALT[ak].lots).reduce((a,b)=>a+b,0);
+ const km=k=>{let s=0;(sc.segs[k]||[]).forEach(g=>s+=Math.abs(g.p1-g.p0));return s};
+ const CH=sc.ops.filter(o=>o.k==='pre'||o.k==='pos').reduce((a,o)=>a+o.t1-o.t0,0),GAP=l-f-busy,MAN=sc.T-CH-busy-GAP;
+ const TV=tVBM(sc),f2=x=>x.toFixed(2).replace('.',',');document.getElementById('kname').textContent='· '+ALT[ak].h.split(' · ')[0];
+ const M=[['Ciclo total',fmtd(sc.T)],['Ciclo VBM',fmtd(TV)],['Descarga',fmtd(busy)],['Manobras',fmtd(GAP+MAN)],['Checagens (pré/pós)',fmtd(CH)],['Vagões/h (total · VBM)',f2(N/(sc.T/3600))+' · '+f2(N/(TV/3600))]];
+ document.getElementById('mets').innerHTML='';M.forEach((m,i)=>{const d=document.createElement('div');d.className='mc'+(i===0?' o':'');d.innerHTML='<div class="l"></div><div class="v"></div>';d.children[0].textContent=m[0];d.children[1].textContent=m[1];document.getElementById('mets').appendChild(d)})}
+function stable(){const tb=document.getElementById('stb');tb.innerHTML='';sc.steps.forEach((s,i)=>{const tr=document.createElement('tr');tr.dataset.i=i;
+ [s.id,ACT[s.a],s.t,fmt(s.t0),fmtd(s.t1-s.t0)].forEach((c,j)=>{const td=document.createElement('td');td.textContent=c;if(j>=3)td.className='num';tr.appendChild(td)});
+ tr.addEventListener('click',()=>{t=s.t0;upd()});tb.appendChild(tr)})}
+function upd(){t=Math.max(0,Math.min(sc.T,t));const n=draw();document.getElementById('clk').textContent=fmt(t);document.getElementById('scr').value=Math.round(t/sc.T*1000);
+ const c=document.getElementById('cur');if(c){const x=78+t/sc.T*830;c.setAttribute('x1',x);c.setAttribute('x2',x)}
+ const box=document.getElementById('act');box.innerHTML='';
+ ['R','T'].forEach(a=>{const d=document.createElement('div');d.className='act';const ss=sc.steps.filter(s=>s.a===a||(a==='R'&&s.a==='D'));
+  let cur=ss.find(s=>s.t0<=t&&t<s.t1);const title=document.createElement('div');
+  if(cur){const op=cur.ops2.find(o=>o.t0<=t&&t<o.t1);title.innerHTML='<b></b>';title.firstChild.textContent=ACT[cur.a]+' · etapa '+cur.id+': '+cur.t;const p1=document.createElement('div');p1.textContent=cur.d;
+   const p2=document.createElement('div');p2.style.color='var(--acc)';p2.textContent=op?'Agora: '+op.l+' ('+fmt(t-op.t0)+' de '+fmt(op.t1-op.t0)+')':'';d.append(title,p1,p2);
+   if(cur.v){const v=document.createElement('div');v.className='ver';v.textContent='Verificação: '+cur.v;d.appendChild(v)}
+   const par=sc.steps.find(s=>s.a==='D'&&s.t0<=t&&t<s.t1&&a==='R'&&cur.a!=='D');if(par){const q=document.createElement('div');q.style.color='var(--warn)';q.textContent='Em paralelo: '+par.t;d.appendChild(q)}}
+  else{const done=ss.filter(s=>s.t1<=t).pop();title.innerHTML='<b></b>';title.firstChild.textContent=ACT[a]+(ak==='A0'&&a==='T'?' · não utilizado na operação atual':(done?(' · aguardando (última etapa: '+done.id+')'):' · aguardando'));d.appendChild(title)}
+  box.appendChild(d)});
+ let curTr=null;document.querySelectorAll('#stb tr').forEach(tr=>{const s=sc.steps[tr.dataset.i];const on=s.t0<=t&&t<s.t1;tr.classList.toggle('on',on);tr.classList.toggle('done',s.t1<=t);if(on&&(!curTr||s.a==='R'))curTr=tr});
+ if(!curTr&&t>=sc.T)curTr=document.querySelector('#stb tr:last-child');
+ if(curTr&&curTr!==lastTr){lastTr=curTr;const box=document.querySelector('.steps'),hd=box.querySelector('thead').offsetHeight;box.scrollTop=Math.max(0,curTr.offsetTop-hd-3*curTr.offsetHeight);
+  document.getElementById('spos').textContent='· '+sc.steps[curTr.dataset.i].id+' de '+sc.steps.filter(x=>!/p$/.test(x.id)).length}
+ const N=Object.values(ALT[ak].lots).reduce((a,b)=>a+b,0);document.getElementById('bS').textContent=run?'❚❚ Pausar':(t>=sc.T?'▶ Reiniciar':'▶ Iniciar');document.title='Itaqui — '+fmt(t)+' · '+n+'/'+N+' descarregados'}
+function loop(ts){if(!run){last=null;return}if(last!=null){t+=(ts-last)/1000*+document.getElementById('spd').value;if(t>=sc.T){t=sc.T;run=false}}last=ts;upd();if(run)requestAnimationFrame(loop)}
+let lastTr=null;
+function setAlt(k){ak=k;lastTr=null;document.querySelector('.steps').scrollTop=0;document.getElementById('spos').textContent='';run=false;sc=SC[k];t=0;document.querySelectorAll('.ac').forEach(b=>b.classList.toggle('on',b.dataset.k===k));infra(k);dims(k);gantt();mets();stable();upd()}
+// Ciclo VBM: exclui chegada + pré-descarga (etapa 1), pós-descarga e partida
+function tVBM(sc){const d=st=>st?st.t1-st.t0:0;const st=sc.steps;const pos=st.find(x=>x.ops.some(o=>o.k==='pos'));const par=st.find(x=>x.t==='Partida');return sc.T-d(st[0])-d(pos)-d(par)}
+for(const k in ALT)SC[k]=schedule(k);
+const alts=document.getElementById('alts');for(const k in ALT){const b=document.createElement('button');b.className='ac';b.dataset.k=k;
+ b.innerHTML='<div class="a"><span></span><span></span></div><div class="s"></div><div class="bar"><i style="background:#d9822b"></i><i style="background:#0095c8"></i><i style="background:#004764"></i></div><div class="b"></div>';b.onclick=()=>setAlt(k);alts.appendChild(b)}
+function cards(){const C={};let mx=0;for(const k in ALT){C[k]=cyc(SC[k],k);mx=Math.max(mx,C[k].T)}const W=360,f2=x=>x.toFixed(2).replace('.',',');
+ document.querySelectorAll('.ac').forEach(b=>{const k=b.dataset.k,c=C[k],p=ALT[k].h.split(' · ');
+ b.children[0].children[0].textContent=p[0];b.children[0].children[1].textContent=c.N+' vag.';b.children[1].textContent=ALT[k].s;b.children[1].title=ALT[k].s;
+ const bi=b.children[2].children;[c.busy,c.MAN,c.CH].forEach((v,i)=>bi[i].style.width=(v/mx*W)+'px');
+ b.children[3].innerHTML=fmtd(c.T)+' total · '+fmtd(c.TV)+' VBM · <b>'+f2(c.N/(c.T/3600))+' / '+f2(c.N/(c.TV/3600))+'</b> vag/h'})}
+cards();
+document.querySelectorAll('#mode button').forEach(bt=>bt.onclick=()=>{DUAL=bt.dataset.m==='2';document.querySelectorAll('#mode button').forEach(x=>x.classList.toggle('on',x===bt));for(const k in ALT)SC[k]=schedule(k);cards();setAlt(ak)});
+document.getElementById('bS').onclick=()=>{if(t>=sc.T)t=0;run=!run;if(run){last=null;requestAnimationFrame(loop)}upd()};
+document.getElementById('bR').onclick=()=>{run=false;t=0;upd()};document.getElementById('bE').onclick=()=>{run=false;t=sc.T;upd()};
+document.getElementById('bP').onclick=()=>{const st=sc.steps.map(s=>s.t0).filter(x=>x<t-1).sort((a,b)=>b-a);t=st.length?st[0]:0;upd()};
+document.getElementById('bN').onclick=()=>{const st=sc.steps.map(s=>s.t0).filter(x=>x>t+1).sort((a,b)=>a-b);t=st.length?st[0]:sc.T;upd()};
+document.getElementById('scr').oninput=e=>{t=e.target.value/1000*sc.T;upd()};
+document.addEventListener('keydown',e=>{if(e.key===' '){e.preventDefault();document.getElementById('bS').click()}if(e.key==='ArrowRight')document.getElementById('bN').click();if(e.key==='ArrowLeft')document.getElementById('bP').click()});
+setAlt('A0');
+</script>
+</body>
+</html>
