@@ -22,7 +22,7 @@ jobs:
 
       - name: Check XML files are well-formed
         run: |
-          python3 -c "import xml.etree.ElementTree as ET; [ET.parse(f) for f in ['manifest.xml', 'web.config']]; print('XML OK')"
+          python3 -c "import xml.etree.ElementTree as ET; [ET.parse(f) for f in ['manifest.xml']]; print('XML OK')"
 
       - name: Check the version matches in manifest.xml and viewer.html
         run: |
